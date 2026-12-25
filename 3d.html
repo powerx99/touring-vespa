@@ -136,6 +136,7 @@ function loop(now){
  const camZ=vespa.position.z-Math.cos(heading)*13;
  camera.position.lerp(new THREE.Vector3(camX,7,camZ),0.1);
  camera.lookAt(vespa.position.x,2,vespa.position.z);
+ updateTraffic(dt);
  renderer.render(scene,camera);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
