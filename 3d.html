@@ -144,11 +144,11 @@ function makeCar(color){
   head.position.set(x,0.62,2.12);g.add(head);}
  return g;
 }
-fetch('traffic.json?v=1').then(r=>r.json()).then(paths=>{
+fetch('traffic.json?v=2').then(r=>r.json()).then(paths=>{
  const colors=[0xd8dde2,0x22262b,0xb03030,0x2a5fa8,0xe08a2e,0x3f9e63,0xf2c230];
  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
  for(let i=0;i<80;i++){
-  const near=paths.filter(pp=>pp.some(q=>Math.hypot(q[0],q[1])<260));
+  const near=paths.filter(pp=>pp.some(q=>Math.hypot(q[0],q[1])<420));
   const pts=(i<55&&near.length?near:paths)[Math.floor(rnd()*(i<55&&near.length?near.length:paths.length))];
   const segs=[];let total=0;
   for(let k=0;k<pts.length-1;k++){
