@@ -283,7 +283,7 @@ new GLTFLoader().load('models/pohon-fantasi.glb?v=3',g=>{
     emissive:m.emissive||new THREE.Color(0),
     emissiveIntensity:m.emissiveIntensity??1});
    if(m.name.startsWith('bark')||m.name.startsWith('trunk')){
-    cheap.map=barkTex;cheap.color.set(0xd8c2ff);}
+    cheap.map=barkTex;cheap.color.set(0xffffff);cheap.emissive.set(0x554477);cheap.emissiveMap=barkTex;cheap.emissiveIntensity=0.9;}
    if(m.name.startsWith('leaf')){
     const t=treeTints[spot.tint];
     cheap.color.setRGB(t[0],t[1],t[2]);
@@ -587,7 +587,7 @@ const castle=new THREE.Group();
 {const wallTex=new THREE.TextureLoader().load('textures/istana.jpg?v=1');
  wallTex.wrapS=wallTex.wrapT=THREE.RepeatWrapping;wallTex.repeat.set(3,3);
  wallTex.colorSpace=THREE.SRGBColorSpace;
- const wall=new THREE.MeshLambertMaterial({map:wallTex,color:0xe6dcff});
+ const wall=new THREE.MeshBasicMaterial({map:wallTex,color:0xcfc0f5});
  const roof=new THREE.MeshLambertMaterial({color:0x2fae8f});
  const keep=new THREE.Mesh(new THREE.BoxGeometry(46,74,30),wall);
  keep.position.y=37;castle.add(keep);
