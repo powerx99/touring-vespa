@@ -103,7 +103,7 @@ winTex.wrapS=winTex.wrapT=THREE.RepeatWrapping;winTex.repeat.set(0.14,0.14);
 // Model 3D jalan: geometri sudah dihitung, dimuat dari file lokal (cepat)
 async function loadRoads3D(){
  try{
-  const d=await (await fetch('roads.json?v=6')).json();
+  const d=await (await fetch('roads.json?v=7')).json();
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(d.pos,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(d.col,3));
