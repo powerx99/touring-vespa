@@ -197,7 +197,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),
  new THREE.MeshLambertMaterial({map:grassTex,color:0x9fd8b0}));
 ground.rotation.x=-Math.PI/2;ground.position.z=-500;scene.add(ground);
 // Jalan lurus tak berujung: segmen didaur ulang
-const SEG=60,NSEG=10,segments=[],treeSpots=[],swayingTrees=[],islandSpots=[],bobbingIslands=[];
+const SEG=60,NSEG=10,segments=[],treeSpots=[],swayingTrees=[],islandSpots=[],bobbingIslands=[],gateSpots=[];
 const roadMat=new THREE.MeshLambertMaterial({color:0x3b3355});
 const edgeMat=new THREE.MeshBasicMaterial({color:0x7df9ff});
 const runeMat=new THREE.MeshBasicMaterial({color:0xffd166});
@@ -317,6 +317,18 @@ new GLTFLoader().load('models/pohon-quaternius.glb?v=1',g=>{
    o.material=cheap;}});
   spot.seg.add(tree);
   swayingTrees.push({tree,phase:spot.phase,baseRot:spot.rot});}});
+new GLTFLoader().load('models/gerbang-arch.glb?v=1',g=>{
+ for(const spot of gateSpots){
+  const gate=g.scene.clone(true);
+  gate.traverse(o=>{if(o.isMesh&&o.material){
+   o.material=new THREE.MeshLambertMaterial({map:wallTex,emissiveMap:wallTex,
+    color:0xe8dcff,emissive:0x665588,emissiveIntensity:0.8,flatShading:true});}});
+  gate.scale.set(4.6,4.6,4.6);gate.position.set(0,0,spot.z);
+  spot.seg.add(gate);
+  for(const sx of[-10.5,10.5]){
+   const orb=new THREE.Mesh(new THREE.SphereGeometry(0.55,10,8),
+    new THREE.MeshBasicMaterial({color:0xffd76a}));
+   orb.position.set(sx,12.5,spot.z);spot.seg.add(orb);}}});
 new GLTFLoader().load('models/pulau-melayang.glb?v=1',g=>{
  for(const spot of islandSpots){
   const isle=g.scene.clone(true);
@@ -359,7 +371,7 @@ const loader=new GLTFLoader();
  });});
 for(let i=0;i<NSEG;i++){
  const s=makeSegment();
- if(i%4===2){const a=makeArch();a.position.z=-SEG/2;s.add(a);}
+ if(i%4===2){gateSpots.push({seg:s,z:-SEG/2});}
  s.userData.roads=[null,null,null,null];
  const shine=new THREE.Mesh(glassShineGeo,glassShineMat);
  shine.rotation.x=-Math.PI/2;shine.position.y=0.95;s.add(shine);
