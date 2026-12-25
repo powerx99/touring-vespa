@@ -22,7 +22,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
 renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
 const pmrem=new THREE.PMREMGenerator(renderer);
 scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
-scene.environmentIntensity=0.3;
+scene.environmentIntensity=0.15;
 scene.add(new THREE.HemisphereLight(0xb79cff,0x1e3a2e,1.15));
 const moon=new THREE.DirectionalLight(0xd9c8ff,1.8);
 moon.position.set(-120,220,-80);scene.add(moon);
@@ -110,7 +110,7 @@ const glassShineMat=new THREE.ShaderMaterial({
    float streak=pow(max(0.0,1.0-abs(fract(vUv.y*1.4-uTime*0.05+vUv.x*0.55)-0.5)*2.6),6.0);
    float streak2=pow(max(0.0,1.0-abs(fract(vUv.y*0.7-uTime*0.03-vUv.x*0.3)-0.5)*3.2),8.0);
    float edge=smoothstep(0.0,0.06,vUv.x)*smoothstep(1.0,0.94,vUv.x);
-   float a=(fres*0.16+streak*0.15+streak2*0.10)*edge;
+   float a=min((fres*0.10+streak*0.06+streak2*0.04)*edge,0.16);
    gl_FragColor=vec4(vec3(0.85,0.95,1.0),a);
   }`});
 const glassShineGeo=new THREE.PlaneGeometry(14.6,SEG);
