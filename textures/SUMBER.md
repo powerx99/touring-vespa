@@ -11,3 +11,5 @@
 
 - `textures/kain-baju.jpg` — "Cotton Jersey" Poly Haven CC0, diwarnai biru.
 - `textures/kain-celana.jpg` — "Denim Fabric" Poly Haven CC0, diwarnai gelap.
+
+- `models/mbak-galak.glb` — dasar "Woman" oleh Quaternius, Public Domain (CC0), Poly Pizza https://poly.pizza/m/AQsd9ngvKU (dimodif Blender).
