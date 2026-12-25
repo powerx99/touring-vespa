@@ -94,7 +94,7 @@ async function loadRoads3D(){
   g.setAttribute('position',new THREE.Float32BufferAttribute(d.pos,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(d.col,3));
   g.setIndex(d.idx);g.computeVertexNormals();
-  scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));
+  scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})));
   document.getElementById('status').textContent=
    'Peta 2.5D + '+d.roads+' jalan 3D sekitar Monas. Gas!';
  }catch(e){}
