@@ -12,6 +12,7 @@
 <div id="credit">Peta © OpenStreetMap contributors (ODbL)</div>
 <script type="module">
 import * as THREE from 'three';
+addEventListener('error',e=>{document.getElementById('status').textContent='Error: '+e.message;});
 const CENTER={lat:-7.7929,lon:110.3658};
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x8a6a7d);
@@ -114,6 +115,7 @@ function loop(now){
  const pt=corridor.getPointAt(u),tan=corridor.getTangentAt(u);
  camera.position.set(pt.x-tan.x*34,30,pt.z-tan.z*34);
  camera.lookAt(pt.x+tan.x*70+Math.sin(dragX)*60,4+dragY*50,pt.z+tan.z*70);
+ document.getElementById('status').textContent='Kamera '+camera.position.x.toFixed(0)+','+camera.position.y.toFixed(0)+','+camera.position.z.toFixed(0)+' t='+t.toFixed(1);
  renderer.render(scene,camera);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
