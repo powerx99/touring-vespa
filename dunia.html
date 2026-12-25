@@ -102,13 +102,20 @@ addEventListener('pointerup',()=>down=false);
 addEventListener('pointermove',e=>{if(!down)return;
  dragX+=(e.clientX-lx)*0.005;dragY=Math.max(-0.4,Math.min(0.5,dragY+(e.clientY-ly)*0.003));
  lx=e.clientX;ly=e.clientY;});
+const corridor=new THREE.CatmullRomCurve3([
+ new THREE.Vector3(40,0,-306),new THREE.Vector3(24,0,-180),
+ new THREE.Vector3(10,0,-62),new THREE.Vector3(-14,0,120),
+ new THREE.Vector3(-45,0,383),new THREE.Vector3(-88,0,640)]);
+const corridorLen=corridor.getLength();
 let last=performance.now();
 function loop(now){
  const dt=Math.min(0.05,(now-last)/1000);last=now;t+=dt;
- const z=420-((t*14)%840);
- camera.position.set(Math.sin(t*0.05)*30,26,z);
- camera.lookAt(Math.sin(dragX)*80,10+dragY*60,z-160);
+ const u=((t*16)%(corridorLen-80))/corridorLen;
+ const pt=corridor.getPointAt(u),tan=corridor.getTangentAt(u);
+ camera.position.set(pt.x-tan.x*6,17,pt.z-tan.z*6);
+ camera.lookAt(pt.x+tan.x*90+Math.sin(dragX)*60,6+dragY*50,pt.z+tan.z*90);
  renderer.render(scene,camera);requestAnimationFrame(loop);}
+requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
