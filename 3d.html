@@ -66,7 +66,7 @@ const darkMat=new THREE.MeshLambertMaterial({color:0x22262b});
 const chromeMat=new THREE.MeshLambertMaterial({color:0xc9d4dd});
 function part(geo,mat,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);
  m.position.set(x,y,z);m.rotation.set(rx,ry,rz);vespa.add(m);return m;}
-new GLTFLoader().load('models/vespa.glb?v=1',g=>{
+new GLTFLoader().load('models/vespa.glb?v=2',g=>{
  const m=g.scene;m.scale.setScalar(1.15);vespa.add(m);});
 part(new THREE.CapsuleGeometry(0.21,0.5,4,12),
  new THREE.MeshLambertMaterial({color:0xff5a36}),0,1.62,-0.18,0.18);                    // pengendara
