@@ -128,7 +128,7 @@ KARAKTER.forEach((k,i)=>{
  scene.add(new THREE.HemisphereLight(0xd9c8ff,0x2a1650,1.6));
  const sun=new THREE.DirectionalLight(0xffc9a3,1.4);sun.position.set(3,6,5);scene.add(sun);
  let model=buatKarakter(k);scene.add(model);
- if(k.jenis==='om'){new GLTFLoader().load('models/om-botak.glb?v=4',g=>{
+ if(k.jenis==='om'){new GLTFLoader().load('models/om-botak.glb?v=5',g=>{
   scene.remove(model);model=g.scene;model.scale.setScalar(.68);scene.add(model);
   const r=renderers.find(x=>x.scene===scene);if(r)r.model=model;});}
  const cam=new THREE.PerspectiveCamera(38,1,.1,50);cam.position.set(0,2.1,7.2);cam.lookAt(0,1.9,0);
