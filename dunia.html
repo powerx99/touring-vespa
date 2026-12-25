@@ -11,6 +11,7 @@
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 addEventListener('error',e=>{document.getElementById('status').textContent='Error: '+e.message;});
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x2a1650);
@@ -19,6 +20,9 @@ const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,3000);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
 renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+scene.environmentIntensity=0.55;
 scene.add(new THREE.HemisphereLight(0xb79cff,0x1e3a2e,1.15));
 const moon=new THREE.DirectionalLight(0xd9c8ff,1.8);
 moon.position.set(-120,220,-80);scene.add(moon);
@@ -93,11 +97,28 @@ function makeSegment(){
  }
  return g;
 }
+const glassShineMat=new THREE.ShaderMaterial({
+ transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ uniforms:{uTime:{value:0}},
+ vertexShader:`varying vec2 vUv;varying vec3 vWorld;
+  void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.0);vWorld=w.xyz;
+   gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`varying vec2 vUv;varying vec3 vWorld;uniform float uTime;
+  void main(){
+   vec3 viewDir=normalize(cameraPosition-vWorld);
+   float fres=pow(1.0-max(viewDir.y,0.0),2.2);       // pantulan kuat di kejauhan
+   float streak=pow(max(0.0,1.0-abs(fract(vUv.y*1.4-uTime*0.05+vUv.x*0.55)-0.5)*2.6),6.0);
+   float streak2=pow(max(0.0,1.0-abs(fract(vUv.y*0.7-uTime*0.03-vUv.x*0.3)-0.5)*3.2),8.0);
+   float edge=smoothstep(0.0,0.06,vUv.x)*smoothstep(1.0,0.94,vUv.x);
+   float a=(fres*0.5+streak*0.35+streak2*0.25)*edge;
+   gl_FragColor=vec4(vec3(0.85,0.95,1.0),a);
+  }`});
+const glassShineGeo=new THREE.PlaneGeometry(14.6,SEG);
 const ZONES=['🐠 Jalan Kaca Ikan','🌋 Jalan Kaca Lava','💎 Jalan Kristal','🌈 Jalan Pelangi'];
 const roadVariants=[null,null,null,null];
 const loader=new GLTFLoader();
 ['jalan-kaca-ikan','jalan-kaca-lava','jalan-kristal','jalan-pelangi'].forEach((n,vi)=>{
- loader.load('models/jalan/'+n+'.glb?v=2',g=>{
+ loader.load('models/jalan/'+n+'.glb?v=3',g=>{
   roadVariants[vi]=g.scene;
   for(const s of segments){
    const c=g.scene.clone(true);c.visible=false;
@@ -106,7 +127,10 @@ const loader=new GLTFLoader();
 for(let i=0;i<NSEG;i++){
  const s=makeSegment();
  if(i%4===2){const a=makeArch();a.position.z=-SEG/2;s.add(a);}
- s.userData.roads=[null,null,null,null];s.position.z=-i*SEG;scene.add(s);segments.push(s);}
+ s.userData.roads=[null,null,null,null];
+ const shine=new THREE.Mesh(glassShineGeo,glassShineMat);
+ shine.rotation.x=-Math.PI/2;shine.position.y=0.95;s.add(shine);
+ s.userData.shine=shine;s.position.z=-i*SEG;scene.add(s);segments.push(s);}
 // Gunung jauh
 for(let i=0;i<10;i++){
  const side=i%2?-1:1;
@@ -250,9 +274,11 @@ function loop(now){
   s.position.z+=speed*dt;
   if(s.position.z>SEG)s.position.z-=SEG*NSEG;
   const zone=Math.floor((dist-s.position.z)/1000)%4;
-  s.userData.roads.forEach((r,vi)=>{if(r)r.visible=vi===zone;});}
+  s.userData.roads.forEach((r,vi)=>{if(r)r.visible=vi===zone;});
+  if(s.userData.shine)s.userData.shine.visible=zone<2;}
  ground.position.z=-500+((t*speed)%SEG);
  flies.material.uniforms.uTime.value=t;
+ glassShineMat.uniforms.uTime.value=t;
  flies.material.uniforms.uScroll.value=t*speed;
  auroras.forEach((a,i)=>{a.material.opacity=0.12+0.07*Math.sin(t*0.4+i*2);
   a.position.x=Math.sin(t*0.07+i)*60;});
