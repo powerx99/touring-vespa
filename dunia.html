@@ -266,7 +266,7 @@ wallTex.wrapS=wallTex.wrapT=THREE.RepeatWrapping;wallTex.repeat.set(3,3);
 wallTex.colorSpace=THREE.SRGBColorSpace;
 const shadowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;
  const x=c.getContext('2d');const gr=x.createRadialGradient(64,64,4,64,64,62);
- gr.addColorStop(0,'rgba(10,4,30,0.55)');gr.addColorStop(0.6,'rgba(10,4,30,0.32)');
+ gr.addColorStop(0,'rgba(8,3,26,0.78)');gr.addColorStop(0.6,'rgba(8,3,26,0.5)');
  gr.addColorStop(1,'rgba(10,4,30,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);
  return new THREE.CanvasTexture(c);})();
 const shadowMat=new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false});
