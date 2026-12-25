@@ -49,10 +49,11 @@ function makeNoiseTexture(base,specks,size=256,count=2600){
  ctx.globalAlpha=1;
  const tex=new THREE.CanvasTexture(c);
  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;return tex;}
-const grassTex=makeNoiseTexture('#2e5d43',['#3a7a52','#24503a','#4c9a68','#1e4230']);
-grassTex.repeat.set(90,90);
+const grassTex=new THREE.TextureLoader().load('textures/rumput.jpg?v=1');
+grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;
+grassTex.repeat.set(70,70);grassTex.colorSpace=THREE.SRGBColorSpace;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),
- new THREE.MeshLambertMaterial({map:grassTex}));
+ new THREE.MeshLambertMaterial({map:grassTex,color:0x9fd8b0}));
 ground.rotation.x=-Math.PI/2;ground.position.z=-500;scene.add(ground);
 // Jalan lurus tak berujung: segmen didaur ulang
 const SEG=60,NSEG=10,segments=[],treeSpots=[],swayingTrees=[];

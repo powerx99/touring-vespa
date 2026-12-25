@@ -1,0 +1,1 @@
+- rumput.jpg: "Leafy Grass" dari Poly Haven (CC0), 512px hasil kompres.
