@@ -121,6 +121,60 @@ document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;
  b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=1});
  b.addEventListener('pointerup',()=>keys[k]=0);
  b.addEventListener('pointerleave',()=>keys[k]=0);});
+// Lalu lintas: mobil berjalan mengikuti garis tengah jalan utama
+const cars=[];
+function makeCar(color){
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.55,4.2),
+  new THREE.MeshLambertMaterial({color}));
+ body.position.y=0.55;g.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.5,2.1),
+  new THREE.MeshLambertMaterial({color:0x1c2733}));
+ cabin.position.set(0,1.05,-0.15);g.add(cabin);
+ const wg=new THREE.CylinderGeometry(0.34,0.34,0.24,14);
+ const wm=new THREE.MeshLambertMaterial({color:0x14171b});
+ for(const [x,z] of [[-0.85,1.35],[0.85,1.35],[-0.85,-1.35],[0.85,-1.35]]){
+  const w=new THREE.Mesh(wg,wm);w.rotation.z=Math.PI/2;w.position.set(x,0.34,z);g.add(w);}
+ for(const x of [-0.62,0.62]){
+  const lamp=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.14,0.06),
+   new THREE.MeshBasicMaterial({color:0xff2a1e}));
+  lamp.position.set(x,0.62,-2.12);g.add(lamp);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.14,0.06),
+   new THREE.MeshBasicMaterial({color:0xfff2b0}));
+  head.position.set(x,0.62,2.12);g.add(head);}
+ return g;
+}
+fetch('traffic.json?v=1').then(r=>r.json()).then(paths=>{
+ const colors=[0xd8dde2,0x22262b,0xb03030,0x2a5fa8,0xe08a2e,0x3f9e63,0xf2c230];
+ let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+ for(let i=0;i<42;i++){
+  const pts=paths[Math.floor(rnd()*paths.length)];
+  const segs=[];let total=0;
+  for(let k=0;k<pts.length-1;k++){
+   const l=Math.hypot(pts[k+1][0]-pts[k][0],pts[k+1][1]-pts[k][1]);
+   segs.push(l);total+=l;}
+  const car=makeCar(colors[i%colors.length]);
+  scene.add(car);
+  cars.push({car,pts,segs,total,d:rnd()*total,
+   speed:(5+rnd()*6)*(rnd()<0.5?1:-1),lane:rnd()<0.5?-2.6:2.6});
+ }
+ hud.textContent='Peta 2.5D + jalan 3D + lalu lintas sekitar Monas. Gas!';
+});
+function updateTraffic(dt){
+ for(const c of cars){
+  c.d+=c.speed*dt;
+  if(c.d>c.total)c.d-=c.total; if(c.d<0)c.d+=c.total;
+  let d=c.d,k=0;
+  while(k<c.segs.length-1&&d>c.segs[k]){d-=c.segs[k];k++;}
+  const [x1,z1]=c.pts[k],[x2,z2]=c.pts[k+1];
+  const l=c.segs[k]||1,t=d/l;
+  const dx=(x2-x1)/l,dz=(z2-z1)/l;
+  const dir=c.speed>=0?1:-1;
+  c.car.position.set(x1+(x2-x1)*t-dz*c.lane*dir,0.85,z1+(z2-z1)*t+dx*c.lane*dir);
+  c.car.rotation.y=Math.atan2(dx*dir,dz*dir);
+ }
+}
+
 let heading=Math.PI,speed=0,last=performance.now();
 function loop(now){
  const dt=Math.min(0.05,(now-last)/1000);last=now;
@@ -136,6 +190,7 @@ function loop(now){
  const camZ=vespa.position.z-Math.cos(heading)*13;
  camera.position.lerp(new THREE.Vector3(camX,7,camZ),0.1);
  camera.lookAt(vespa.position.x,2,vespa.position.z);
+ updateTraffic(dt);
  updateTraffic(dt);
  renderer.render(scene,camera);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
