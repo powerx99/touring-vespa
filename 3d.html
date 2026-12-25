@@ -26,8 +26,12 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWid
 scene.add(new THREE.HemisphereLight(0xcfe8ff,0x4a5a3a,1.15));
 const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(200,320,120);scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),
- new THREE.MeshLambertMaterial({color:0x9aa48e}));
+ new THREE.MeshLambertMaterial({color:0xb8b2a4}));
 ground.rotation.x=-Math.PI/2;scene.add(ground);
+// Lapangan Merdeka: taman hijau di tengah, sisanya tanah kota
+const park=new THREE.Mesh(new THREE.PlaneGeometry(520,520),
+ new THREE.MeshLambertMaterial({color:0x6f9e52}));
+park.rotation.x=-Math.PI/2;park.position.y=0.02;scene.add(park);
 const toXZ=(lat,lon)=>[(lon-CENTER.lon)*110320*Math.cos(CENTER.lat*Math.PI/180),
                        -(lat-CENTER.lat)*110540];
 // Vespa sederhana: badan, roda, stang, pengendara
