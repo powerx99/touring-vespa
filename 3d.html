@@ -53,7 +53,7 @@ async function loadMapTexture(){
  const latC=Math.atan(Math.sinh(Math.PI*(1-2*(y0+0.5)/2**z)))*180/Math.PI;
  ground.position.x=(CENTER.lon-lonC)*110320*Math.cos(CENTER.lat*Math.PI/180);
  ground.position.z=(latC-CENTER.lat)*110540;
- document.getElementById('status').textContent='Peta 2.5D sekitar Monas. Gas pakai WASD / tombol panah!';
+ if(!window.__roadsReady)document.getElementById('status').textContent='Peta 2.5D sekitar Monas. Gas pakai WASD / tombol panah!';
 }
 loadMapTexture();
 const toXZ=(lat,lon)=>[(lon-CENTER.lon)*110320*Math.cos(CENTER.lat*Math.PI/180),
@@ -79,6 +79,8 @@ const tower=new THREE.Mesh(new THREE.CylinderGeometry(3,5,110,8),
  new THREE.MeshLambertMaterial({color:0xe8e2d4}));tower.position.y=55;monas.add(tower);
 const flame=new THREE.Mesh(new THREE.ConeGeometry(3.4,12,8),
  new THREE.MeshLambertMaterial({color:0xffc233}));flame.position.y=116;monas.add(flame);
+const plinth=new THREE.Mesh(new THREE.CylinderGeometry(16,20,4,8),
+ new THREE.MeshLambertMaterial({color:0xd8d2c2}));plinth.position.y=2;monas.add(plinth);
 scene.add(monas);
 const winCanvas=document.createElement('canvas');winCanvas.width=64;winCanvas.height=64;
 {const c=winCanvas.getContext('2d');c.fillStyle='#ffffff';c.fillRect(0,0,64,64);
@@ -95,7 +97,7 @@ async function loadRoads3D(){
   g.setAttribute('color',new THREE.Float32BufferAttribute(d.col,3));
   g.setIndex(d.idx);g.computeVertexNormals();
   scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})));
-  document.getElementById('status').textContent=
+  window.__roadsReady=true;document.getElementById('status').textContent=
    'Peta 2.5D + '+d.roads+' jalan 3D sekitar Monas. Gas!';
  }catch(e){}
 }
