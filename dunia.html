@@ -173,6 +173,71 @@ const flies=(()=>{
  const pts=new THREE.Points(g,mat);
  pts.frustumCulled=false;scene.add(pts);
  return pts;})();
+// Gerbang lengkung kristal berkala + lentera melayang
+function makeArch(){
+ const g=new THREE.Group();
+ for(const sx of [-1,1]){
+  const pillar=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.8,11,8),
+   new THREE.MeshLambertMaterial({color:0x6a4a9e}));
+  pillar.position.set(sx*9.5,5.5,0);g.add(pillar);
+  const orb=new THREE.Mesh(new THREE.SphereGeometry(0.85,14,10),
+   new THREE.MeshBasicMaterial({color:0xffd166}));
+  orb.position.set(sx*9.5,11.6,0);g.add(orb);}
+ const arch=new THREE.Mesh(new THREE.TorusGeometry(9.5,0.42,10,28,Math.PI),
+  new THREE.MeshBasicMaterial({color:0x7df9ff}));
+ arch.position.y=11;g.add(arch);
+ const gem=new THREE.Mesh(new THREE.OctahedronGeometry(1.15),
+  new THREE.MeshBasicMaterial({color:0xff8ae2}));
+ gem.position.y=21.2;g.add(gem);
+ return g;
+}
+// Aurora: pita cahaya bergelombang di langit
+const auroraMat=new THREE.MeshBasicMaterial({color:0x3affc8,transparent:true,
+ opacity:0.16,side:THREE.DoubleSide,fog:false,depthWrite:false});
+const auroras=[];
+for(let i=0;i<3;i++){
+ const geo=new THREE.PlaneGeometry(1600,90+i*40,64,1);
+ const posA=geo.attributes.position;
+ for(let v=0;v<posA.count;v++)
+  posA.setY(v,posA.getY(v)+Math.sin(posA.getX(v)*0.006+i*2)*36);
+ const a=new THREE.Mesh(geo,auroraMat.clone());
+ a.material.color.set([0x3affc8,0x7d9bff,0xff8ae2][i]);
+ a.position.set(0,330+i*70,-950-i*60);a.rotation.x=0.25;
+ scene.add(a);auroras.push(a);
+}
+// Awan lembut melayang
+const cloudMat=new THREE.MeshLambertMaterial({color:0xcbb8ff,transparent:true,opacity:0.75});
+const clouds=[];
+for(let i=0;i<14;i++){
+ const c=new THREE.Group();
+ for(let k=0;k<4;k++){
+  const puff=new THREE.Mesh(new THREE.SphereGeometry(9+Math.random()*10,10,8),cloudMat);
+  puff.position.set(k*13-20,Math.random()*4,Math.random()*8);
+  puff.scale.y=0.42;c.add(puff);}
+ c.position.set((Math.random()-0.5)*700,90+Math.random()*90,-Math.random()*900);
+ scene.add(c);clouds.push(c);
+}
+// Istana jauh di ujung jalan
+const castle=new THREE.Group();
+{const wall=new THREE.MeshLambertMaterial({color:0x5a4390});
+ const roof=new THREE.MeshLambertMaterial({color:0x2fae8f});
+ const keep=new THREE.Mesh(new THREE.BoxGeometry(46,74,30),wall);
+ keep.position.y=37;castle.add(keep);
+ for(const [x,h] of [[-34,96],[34,96],[0,128]]){
+  const tower=new THREE.Mesh(new THREE.CylinderGeometry(11,13,h,10),wall);
+  tower.position.set(x,h/2,0);castle.add(tower);
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(15,30,10),roof);
+  cone.position.set(x,h+15,0);castle.add(cone);
+  const tip=new THREE.Mesh(new THREE.SphereGeometry(2.6,10,8),
+   new THREE.MeshBasicMaterial({color:0xffd166}));
+  tip.position.set(x,h+32,0);castle.add(tip);}
+ for(let i=0;i<26;i++){
+  const win=new THREE.Mesh(new THREE.BoxGeometry(3,4.4,0.6),
+   new THREE.MeshBasicMaterial({color:0xffe98a}));
+  win.position.set(-20+Math.random()*40,10+Math.random()*58,15.4);
+  castle.add(win);}
+ castle.position.set(0,0,-880);scene.add(castle);}
+
 let t=0,last=performance.now(),frames=0,fpsT=performance.now();
 function loop(now){
  const dt=Math.min(0.05,(now-last)/1000);last=now;t+=dt;
