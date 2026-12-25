@@ -309,7 +309,7 @@ new GLTFLoader().load('models/pulau-melayang.glb?v=1',g=>{
     cheap.color.setRGB(Math.min(1,t[0]*1.6),Math.min(1,t[1]*1.6),Math.min(1,t[2]*1.6));
     cheap.emissive.setRGB(t[0]*0.8,t[1]*0.8,t[2]*0.8);cheap.emissiveIntensity=0.85;}
    if(m.name.startsWith('grass')){cheap.map=grassTex;}
-   if(m.name.startsWith('rock')){cheap.map=wallTex;cheap.color.set(0xa894d8);}
+   if(m.name.startsWith('rock')){cheap.map=wallTex;cheap.emissiveMap=wallTex;cheap.color.set(0xd8ccff);cheap.emissive.set(0x665588);cheap.emissiveIntensity=0.85;}
    o.material=cheap;}});
   isle.position.set(spot.x,spot.y,spot.z);
   isle.scale.setScalar(spot.scale);isle.rotation.y=spot.rot;
