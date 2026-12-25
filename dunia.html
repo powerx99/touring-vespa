@@ -1,5 +1,6 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✨</text></svg>">
 <title>Dunia Fantasi — Jalan Lurus</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;font-family:Arial;background:#1b1035}
 #hud{position:absolute;z-index:10;left:12px;top:12px;background:rgba(20,10,40,.85);color:#fff;
@@ -11,7 +12,6 @@
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 addEventListener('error',e=>{document.getElementById('status').textContent='Error: '+e.message;});
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x2a1650);
@@ -20,9 +20,6 @@ const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,3000);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(1);
 renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
-const pmrem=new THREE.PMREMGenerator(renderer);
-scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
-scene.environmentIntensity=0.1;
 scene.add(new THREE.HemisphereLight(0xb79cff,0x1e3a2e,1.15));
 const moon=new THREE.DirectionalLight(0xd9c8ff,1.8);
 moon.position.set(-120,220,-80);scene.add(moon);
@@ -194,7 +191,7 @@ function makeNoiseTexture(base,specks,size=256,count=2600){
  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;return tex;}
 const grassTex=new THREE.TextureLoader().load('textures/rumput.jpg?v=1');
 grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;
-grassTex.repeat.set(70,70);grassTex.colorSpace=THREE.SRGBColorSpace;
+grassTex.repeat.set(80,80);grassTex.colorSpace=THREE.SRGBColorSpace;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),
  new THREE.MeshLambertMaterial({map:grassTex,color:0x9fd8b0}));
 ground.rotation.x=-Math.PI/2;ground.position.z=-500;scene.add(ground);
@@ -207,7 +204,7 @@ const trunkMat=new THREE.MeshLambertMaterial({color:0x4a2f4f});
 const leafMats=[0x7b4fd0,0x2fae8f,0xd04f9e,0x4f7bd0].map(c=>
  new THREE.MeshLambertMaterial({color:c}));
 const crystalMats=[0x7df9ff,0xff8ae2,0xb79cff].map(c=>
- new THREE.MeshBasicMaterial({color:c}));
+ new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:0.35,flatShading:true}));
 let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
 function makeSegment(){
  const g=new THREE.Group();
@@ -320,12 +317,13 @@ for(let i=0;i<NSEG;i++){
 // Gunung jauh
 for(let i=0;i<10;i++){
  const side=i%2?-1:1;
- const m=new THREE.Mesh(new THREE.ConeGeometry(120+rnd()*90,150+rnd()*120,6),
-  new THREE.MeshLambertMaterial({color:0x4a3577}));
- m.position.set(side*(260+rnd()*260),40,-200-i*130);scene.add(m);
- const snow=new THREE.Mesh(new THREE.ConeGeometry(34,44,6),
-  new THREE.MeshBasicMaterial({color:0xffffff}));
- snow.position.set(m.position.x,m.position.y+78,m.position.z);scene.add(snow);
+ const mr=120+rnd()*90,mh=150+rnd()*120;
+ const m=new THREE.Mesh(new THREE.ConeGeometry(mr,mh,6),
+  new THREE.MeshLambertMaterial({color:0x4a3577,flatShading:true}));
+ m.position.set(side*(260+rnd()*260),mh/2-6,-200-i*130);scene.add(m);
+ const snow=new THREE.Mesh(new THREE.ConeGeometry(mr*0.3,mh*0.28,6),
+  new THREE.MeshLambertMaterial({color:0xe8e2ff,flatShading:true}));
+ snow.position.set(m.position.x,mh*0.86-6,m.position.z);scene.add(snow);
 }
 // Kunang-kunang: titik cahaya lembut, muncul-hilang jelas, melayang sendiri
 const flies=(()=>{
