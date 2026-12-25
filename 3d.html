@@ -8,7 +8,7 @@
 #pad{position:absolute;z-index:10;right:16px;bottom:22px;display:grid;grid-template-columns:56px 56px 56px;gap:6px}
 #pad button{height:56px;border:0;border-radius:16px;background:rgba(10,14,20,.85);color:#fff;font-size:24px}
 #credit{position:absolute;z-index:10;left:10px;bottom:8px;color:#fff;font-size:11px;text-shadow:0 1px 4px #000}</style>
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.186.1/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.186.1/build/three.module.js","three/addons/":"https://unpkg.com/three@0.186.1/examples/jsm/"}}</script>
 </head><body>
 <div id="hud">🛵 Touring Vespa 3D — sekitar Monas<small id="status">Memuat peta OpenStreetMap…</small></div>
 <div id="pad"><span></span><button data-k="up">▲</button><span></span>
@@ -16,6 +16,7 @@
 <div id="credit">Peta © OpenStreetMap contributors (ODbL)</div>
 <script type="module">
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const CENTER={lat:-6.1754024,lon:106.8271692};
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x87b5d6);
@@ -65,25 +66,15 @@ const darkMat=new THREE.MeshLambertMaterial({color:0x22262b});
 const chromeMat=new THREE.MeshLambertMaterial({color:0xc9d4dd});
 function part(geo,mat,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);
  m.position.set(x,y,z);m.rotation.set(rx,ry,rz);vespa.add(m);return m;}
-part(new THREE.SphereGeometry(0.34,20,14),bodyMat,0,0.62,-0.55).scale.set(1,0.95,1.7); // bokong
-part(new THREE.BoxGeometry(0.5,0.18,0.9),darkMat,0,0.92,-0.35);                        // jok
-part(new THREE.CylinderGeometry(0.16,0.3,0.85,14),bodyMat,0,0.62,0.35,0.5);             // leher
-part(new THREE.SphereGeometry(0.42,20,14),bodyMat,0,0.95,0.72).scale.set(1.05,1.25,0.45); // tameng
-part(new THREE.CylinderGeometry(0.035,0.035,0.78,10),chromeMat,0,1.42,0.62,0,0,Math.PI/2); // stang
-part(new THREE.SphereGeometry(0.11,14,10),chromeMat,0,1.18,0.92);                      // lampu
-part(new THREE.BoxGeometry(0.44,0.08,0.7),darkMat,0,0.34,0.05);                         // dek kaki
-const wheelGeo=new THREE.CylinderGeometry(0.34,0.34,0.17,24);
-const hubGeo=new THREE.CylinderGeometry(0.15,0.15,0.19,16);
-for(const z of [0.82,-0.82]){
- part(wheelGeo,darkMat,0,0.34,z,0,0,Math.PI/2);
- part(hubGeo,chromeMat,0,0.34,z,0,0,Math.PI/2);}
+new GLTFLoader().load('models/vespa.glb?v=1',g=>{
+ const m=g.scene;m.scale.setScalar(1.15);vespa.add(m);});
 part(new THREE.CapsuleGeometry(0.21,0.5,4,12),
- new THREE.MeshLambertMaterial({color:0xff5a36}),0,1.45,-0.25,0.18);                    // pengendara
+ new THREE.MeshLambertMaterial({color:0xff5a36}),0,1.62,-0.18,0.18);                    // pengendara
 part(new THREE.SphereGeometry(0.26,18,14),
- new THREE.MeshLambertMaterial({color:0xffd166}),0,2.02,-0.12);                         // helm
+ new THREE.MeshLambertMaterial({color:0xffd166}),0,2.20,-0.05);                         // helm
 for(const sx of [-1,1])
  part(new THREE.CapsuleGeometry(0.075,0.42,4,8),
-  new THREE.MeshLambertMaterial({color:0xff5a36}),sx*0.3,1.32,0.25,1.05,0,sx*0.35);     // lengan
+  new THREE.MeshLambertMaterial({color:0xff5a36}),sx*0.32,1.50,0.32,1.05,0,sx*0.35);     // lengan
 vespa.scale.setScalar(1.35);vespa.position.set(228,0.85,-251);scene.add(vespa);
 // Monas sebagai penanda tengah
 const monas=new THREE.Group();
