@@ -208,7 +208,6 @@ function loop(now){
  hud.textContent='Touring ke Monas · '+Math.round(speed*3.6)+' km/j · rute '+Math.round(u*100)+'%';
  updateTraffic(dt);
  renderer.render(scene,camera);requestAnimationFrame(loop);}
-requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);});
