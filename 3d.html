@@ -84,7 +84,7 @@ part(new THREE.SphereGeometry(0.26,18,14),
 for(const sx of [-1,1])
  part(new THREE.CapsuleGeometry(0.075,0.42,4,8),
   new THREE.MeshLambertMaterial({color:0xff5a36}),sx*0.3,1.32,0.25,1.05,0,sx*0.35);     // lengan
-vespa.scale.setScalar(1.35);vespa.position.set(0,0.85,60);scene.add(vespa);
+vespa.scale.setScalar(1.35);vespa.position.set(228,0.85,-251);scene.add(vespa);
 // Monas sebagai penanda tengah
 const monas=new THREE.Group();
 const tower=new THREE.Mesh(new THREE.CylinderGeometry(3,5,110,8),
@@ -176,7 +176,7 @@ function updateTraffic(dt){
  }
 }
 
-let heading=Math.PI,speed=0,last=performance.now();
+let heading=-0.74,speed=0,last=performance.now();
 function loop(now){
  const dt=Math.min(0.05,(now-last)/1000);last=now;
  if(keys['arrowup']||keys['w']||keys['up'])speed=Math.min(26,speed+22*dt);
