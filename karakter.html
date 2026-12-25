@@ -1,0 +1,119 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pilih Karakter — Dunia Fantasi</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✨</text></svg>">
+<style>
+*{box-sizing:border-box;margin:0;font-family:system-ui,sans-serif}
+body{background:linear-gradient(180deg,#2a1650,#4a1e6e 55%,#1c2e5e);color:#fff;min-height:100vh;overflow-x:hidden}
+h1{text-align:center;padding:22px 10px 4px;font-size:clamp(22px,5vw,38px);text-shadow:0 0 18px #b79cff}
+.sub{text-align:center;opacity:.85;padding-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;padding:10px 16px 90px;max-width:980px;margin:auto}
+.card{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);border-radius:18px;padding:12px;text-align:center;cursor:pointer;transition:.18s}
+.card:hover{transform:translateY(-4px)}
+.card.sel{border-color:#ffd76a;box-shadow:0 0 22px #ffd76a88;background:rgba(255,215,106,.14)}
+canvas{width:100%;aspect-ratio:1;display:block}
+.nama{font-size:20px;font-weight:800;margin-top:4px}
+.peran{opacity:.85;font-size:13px;min-height:32px}
+.stat{text-align:left;font-size:12px;margin-top:8px}
+.bar{height:7px;background:#ffffff2a;border-radius:4px;margin:2px 0 7px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px}
+#mulai{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;border:0;border-radius:999px;
+ padding:14px 34px;font-size:18px;font-weight:800;background:#ffd76a;color:#3a2400;cursor:pointer;
+ box-shadow:0 6px 24px #0008}
+#mulai:disabled{opacity:.45}
+</style></head><body>
+<h1>✨ PILIH KARAKTERMU</h1><div class="sub">Empat pengelana dunia fantasi. Ketuk satu, lalu mulai perjalanan.</div>
+<div class="grid" id="grid"></div>
+<button id="mulai" disabled>Mulai Perjalanan</button>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.186.1/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const KARAKTER=[
+ {nama:'Ksatria Aurel',peran:'Pedang cahaya, seimbang di segala medan',warna:0xffd76a,aksen:0xfff3c4,jenis:'ksatria',
+  stat:{Kecepatan:70,Kendali:75,Keberuntungan:60}},
+ {nama:'Penyihir Luna',peran:'Sihir bulan, kunang-kunang berkumpul padanya',warna:0x9d7bff,aksen:0xe6dcff,jenis:'penyihir',
+  stat:{Kecepatan:60,Kendali:90,Keberuntungan:80}},
+ {nama:'Peri Sylva',peran:'Anak hutan, pohon bergoyang menyambutnya',warna:0x3affc8,aksen:0xd8fff2,jenis:'peri',
+  stat:{Kecepatan:85,Kendali:70,Keberuntungan:75}},
+ {nama:'Robot Raka',peran:'Mesin kristal, tak pernah lelah di jalan',warna:0xff8ae2,aksen:0xffe0f5,jenis:'robot',
+  stat:{Kecepatan:95,Kendali:55,Keberuntungan:50}},
+];
+function buatKarakter(k){
+ const g=new THREE.Group();
+ const mat=new THREE.MeshLambertMaterial({color:k.warna});
+ const aksen=new THREE.MeshLambertMaterial({color:k.aksen,emissive:k.warna,emissiveIntensity:.35});
+ const gelap=new THREE.MeshLambertMaterial({color:0x2a1e44});
+ const badan=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.0,6,12),mat);badan.position.y=1.45;g.add(badan);
+ const kepala=new THREE.Mesh(new THREE.SphereGeometry(.52,18,14),aksen);kepala.position.y=2.75;g.add(kepala);
+ for(const s of[-1,1]){
+  const mata=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),gelap);
+  mata.position.set(s*.18,2.82,.47);g.add(mata);
+  const lengan=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.7,4,8),mat);
+  lengan.position.set(s*.78,1.75,0);lengan.rotation.z=s*.5;g.add(lengan);
+  const kaki=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.55,4,8),gelap);
+  kaki.position.set(s*.28,.45,0);g.add(kaki);}
+ if(k.jenis==='ksatria'){
+  const helm=new THREE.Mesh(new THREE.ConeGeometry(.58,.8,12),mat);helm.position.y=3.35;g.add(helm);
+  const pedang=new THREE.Mesh(new THREE.BoxGeometry(.09,1.5,.03),
+   new THREE.MeshBasicMaterial({color:0xbffcff}));
+  pedang.position.set(1.15,2.1,.2);pedang.rotation.z=-.5;g.add(pedang);}
+ if(k.jenis==='penyihir'){
+  const topi=new THREE.Mesh(new THREE.ConeGeometry(.75,1.3,14),mat);
+  topi.position.y=3.6;topi.rotation.z=.18;g.add(topi);
+  const tongkat=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2.2,8),gelap);
+  tongkat.position.set(1.05,1.7,.15);g.add(tongkat);
+  const bola=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),
+   new THREE.MeshBasicMaterial({color:0xe6dcff}));
+  bola.position.set(1.05,2.9,.15);g.add(bola);}
+ if(k.jenis==='peri'){
+  for(const s of[-1,1]){
+   const sayap=new THREE.Mesh(new THREE.SphereGeometry(.85,12,8),
+    new THREE.MeshLambertMaterial({color:0xbffcff,transparent:true,opacity:.55}));
+   sayap.scale.set(.35,1,.08);sayap.position.set(s*.75,2.15,-.35);
+   sayap.rotation.z=s*.7;g.add(sayap);
+   const telinga=new THREE.Mesh(new THREE.ConeGeometry(.13,.55,8),aksen);
+   telinga.position.set(s*.55,3.0,0);telinga.rotation.z=s*-1.1;g.add(telinga);}}
+ if(k.jenis==='robot'){
+  const antena=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.7,8),gelap);
+  antena.position.y=3.55;g.add(antena);
+  const lampu=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),
+   new THREE.MeshBasicMaterial({color:0xffd76a}));
+  lampu.position.y=3.95;g.add(lampu);
+  const dada=new THREE.Mesh(new THREE.BoxGeometry(.7,.55,.12),
+   new THREE.MeshBasicMaterial({color:0x7df9ff}));
+  dada.position.set(0,1.75,.52);g.add(dada);}
+ return g;
+}
+const grid=document.getElementById('grid');let terpilih=null;
+const renderers=[];
+KARAKTER.forEach((k,i)=>{
+ const card=document.createElement('div');card.className='card';
+ const cv=document.createElement('canvas');card.appendChild(cv);
+ card.insertAdjacentHTML('beforeend',
+  `<div class="nama">${k.nama}</div><div class="peran">${k.peran}</div>`+
+  Object.entries(k.stat).map(([n,v])=>
+   `<div class="stat">${n} ${v}<div class="bar"><i style="width:${v}%;background:#${k.warna.toString(16).padStart(6,'0')}"></i></div></div>`).join(''));
+ card.onclick=()=>{document.querySelectorAll('.card').forEach(c=>c.classList.remove('sel'));
+  card.classList.add('sel');terpilih=k;
+  const b=document.getElementById('mulai');b.disabled=false;
+  b.textContent='Mulai sebagai '+k.nama;};
+ grid.appendChild(card);
+ const renderer=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:false});
+ renderer.setPixelRatio(1);renderer.setSize(300,300,false);
+ const scene=new THREE.Scene();
+ scene.add(new THREE.HemisphereLight(0xd9c8ff,0x2a1650,1.6));
+ const sun=new THREE.DirectionalLight(0xffc9a3,1.4);sun.position.set(3,6,5);scene.add(sun);
+ const model=buatKarakter(k);scene.add(model);
+ const cam=new THREE.PerspectiveCamera(38,1,.1,50);cam.position.set(0,2.1,7.2);cam.lookAt(0,1.9,0);
+ renderers.push({renderer,scene,cam,model,phase:i*1.7});
+});
+let t=0;function loop(){requestAnimationFrame(loop);t+=.016;
+ for(const r of renderers){r.model.rotation.y=Math.sin(t*.9+r.phase)*.55;
+  r.model.position.y=Math.sin(t*2+r.phase)*.09;
+  r.renderer.render(r.scene,r.cam);}}
+loop();
+document.getElementById('mulai').onclick=()=>{
+ if(!terpilih)return;
+ localStorage.setItem('karakterTerpilih',terpilih.nama);
+ location.href='dunia.html';};
+</script></body></html>
