@@ -19,7 +19,7 @@ import * as THREE from 'three';
 const CENTER={lat:-6.1754024,lon:106.8271692};
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x87b5d6);
-scene.fog=new THREE.Fog(0x87b5d6,300,1400);
+scene.fog=new THREE.Fog(0x87b5d6,260,950);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,3000);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
@@ -30,7 +30,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),
 ground.rotation.x=-Math.PI/2;scene.add(ground);
 // 2.5D: peta OpenStreetMap asli jadi tekstur tanah, kamera miring
 async function loadMapTexture(){
- const z=16,n=5;
+ const z=17,n=7;
  const x0=Math.floor((CENTER.lon+180)/360*2**z), y0=Math.floor(
   (1-Math.log(Math.tan(CENTER.lat*Math.PI/180)+1/Math.cos(CENTER.lat*Math.PI/180))/Math.PI)/2*2**z);
  const cv=document.createElement('canvas');cv.width=cv.height=256*n;
@@ -40,9 +40,9 @@ async function loadMapTexture(){
   const img=new Image();img.crossOrigin='anonymous';
   jobs.push(new Promise(res=>{img.onload=()=>{ctx.drawImage(img,dx*256,dy*256);res()};
    img.onerror=res;
-   img.src=`https://tile.openstreetmap.org/${z}/${x0-2+dx}/${y0-2+dy}.png`;}));}
+   img.src=`https://tile.openstreetmap.org/${z}/${x0-3+dx}/${y0-3+dy}.png`;}));}
  await Promise.all(jobs);
- const tex=new THREE.CanvasTexture(cv);tex.anisotropy=4;
+ const tex=new THREE.CanvasTexture(cv);tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
  // ukuran dunia 5 tile z16 di lintang ini
  const tileM=40075016.686*Math.cos(CENTER.lat*Math.PI/180)/2**z;
  const size=tileM*n;
@@ -72,7 +72,7 @@ const rider=new THREE.Mesh(new THREE.CapsuleGeometry(0.26,0.6,4,10),
  new THREE.MeshLambertMaterial({color:0xff5a36}));rider.position.set(0,1.25,-0.1);vespa.add(rider);
 const helmet=new THREE.Mesh(new THREE.SphereGeometry(0.27,18,14),
  new THREE.MeshLambertMaterial({color:0xffd166}));helmet.position.set(0,1.85,-0.05);vespa.add(helmet);
-vespa.scale.setScalar(1.7);vespa.position.set(0,0,60);scene.add(vespa);
+vespa.scale.setScalar(1.25);vespa.position.set(0,0,60);scene.add(vespa);
 // Monas sebagai penanda tengah
 const monas=new THREE.Group();
 const tower=new THREE.Mesh(new THREE.CylinderGeometry(3,5,110,8),
@@ -103,9 +103,9 @@ function loop(now){
  vespa.position.x+=Math.sin(heading)*speed*dt;
  vespa.position.z+=Math.cos(heading)*speed*dt;
  vespa.rotation.y=heading;
- const camX=vespa.position.x-Math.sin(heading)*11;
- const camZ=vespa.position.z-Math.cos(heading)*11;
- camera.position.lerp(new THREE.Vector3(camX,5.2,camZ),0.1);
+ const camX=vespa.position.x-Math.sin(heading)*17;
+ const camZ=vespa.position.z-Math.cos(heading)*17;
+ camera.position.lerp(new THREE.Vector3(camX,10,camZ),0.1);
  camera.lookAt(vespa.position.x,2,vespa.position.z);
  renderer.render(scene,camera);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
