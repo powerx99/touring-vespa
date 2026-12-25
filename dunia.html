@@ -121,7 +121,6 @@ function loop(now){
  camera.position.set(px-tx*34,30,pz-tz*34);
  camera.lookAt(px+tx*70+Math.sin(dragX)*60,4+dragY*50,pz+tz*70);
  renderer.render(scene,camera);requestAnimationFrame(loop);}
-requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
