@@ -61,18 +61,18 @@ const toXZ=(lat,lon)=>[(lon-CENTER.lon)*110320*Math.cos(CENTER.lat*Math.PI/180),
 // Vespa sederhana: badan, roda, stang, pengendara
 const vespa=new THREE.Group();
 const bodyMat=new THREE.MeshLambertMaterial({color:0x2e8b8b});
-const body=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.55,1.7),bodyMat);body.position.y=0.55;vespa.add(body);
+const body=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.6,2.0),bodyMat);body.position.y=0.55;vespa.add(body);
 const shield=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.9,0.18),bodyMat);
 shield.position.set(0,0.95,0.75);shield.rotation.x=-0.25;vespa.add(shield);
 const wheelGeo=new THREE.CylinderGeometry(0.32,0.32,0.16,20);
 const wheelMat=new THREE.MeshLambertMaterial({color:0x1a1a1a});
 for(const z of [0.78,-0.78]){const w=new THREE.Mesh(wheelGeo,wheelMat);
  w.rotation.z=Math.PI/2;w.position.set(0,0.32,z);vespa.add(w);}
-const rider=new THREE.Mesh(new THREE.CapsuleGeometry(0.26,0.6,4,10),
+const rider=new THREE.Mesh(new THREE.CapsuleGeometry(0.21,0.5,4,10),
  new THREE.MeshLambertMaterial({color:0xff5a36}));rider.position.set(0,1.25,-0.1);vespa.add(rider);
 const helmet=new THREE.Mesh(new THREE.SphereGeometry(0.27,18,14),
  new THREE.MeshLambertMaterial({color:0xffd166}));helmet.position.set(0,1.85,-0.05);vespa.add(helmet);
-vespa.scale.setScalar(1.05);vespa.position.set(0,0,60);scene.add(vespa);
+vespa.scale.setScalar(1.35);vespa.position.set(0,0,60);scene.add(vespa);
 // Monas sebagai penanda tengah
 const monas=new THREE.Group();
 const tower=new THREE.Mesh(new THREE.CylinderGeometry(3,5,110,8),
@@ -91,7 +91,7 @@ winTex.wrapS=winTex.wrapT=THREE.RepeatWrapping;winTex.repeat.set(0.14,0.14);
 // Model 3D jalan: geometri sudah dihitung, dimuat dari file lokal (cepat)
 async function loadRoads3D(){
  try{
-  const d=await (await fetch('roads.json?v=4')).json();
+  const d=await (await fetch('roads.json?v=5')).json();
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(d.pos,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(d.col,3));
@@ -120,9 +120,9 @@ function loop(now){
  vespa.position.x+=Math.sin(heading)*speed*dt;
  vespa.position.z+=Math.cos(heading)*speed*dt;
  vespa.rotation.y=heading;
- const camX=vespa.position.x-Math.sin(heading)*10;
- const camZ=vespa.position.z-Math.cos(heading)*10;
- camera.position.lerp(new THREE.Vector3(camX,5.5,camZ),0.1);
+ const camX=vespa.position.x-Math.sin(heading)*13;
+ const camZ=vespa.position.z-Math.cos(heading)*13;
+ camera.position.lerp(new THREE.Vector3(camX,7,camZ),0.1);
  camera.lookAt(vespa.position.x,2,vespa.position.z);
  renderer.render(scene,camera);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
