@@ -1,0 +1,72 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Touring Vespa — Wisata Jakarta</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+html,body{margin:0;height:100%;font-family:Arial,sans-serif;background:#111}
+#map{position:absolute;inset:0}
+#hud{position:absolute;z-index:1000;left:12px;top:12px;right:12px;display:flex;gap:8px;pointer-events:none}
+.card{background:rgba(10,14,20,.88);color:#fff;border-radius:16px;padding:12px 16px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#title{font-weight:900;font-size:20px}#target{color:#ffd166;font-weight:700;margin-top:2px}
+#stamps{margin-left:auto;font-size:22px;letter-spacing:3px}
+#toast{position:absolute;z-index:1000;left:50%;top:110px;transform:translateX(-50%);background:#ffd166;color:#111;
+ font-weight:900;padding:14px 22px;border-radius:999px;opacity:0;transition:.3s;white-space:nowrap}
+#pad{position:absolute;z-index:1000;right:16px;bottom:22px;display:grid;grid-template-columns:56px 56px 56px;gap:6px}
+#pad button{height:56px;border:0;border-radius:16px;background:rgba(10,14,20,.85);color:#fff;font-size:24px}
+.vespa{font-size:42px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5));transform:translate(-50%,-70%)}
+.pin{font-size:30px;transform:translate(-50%,-90%)}
+.leaflet-control-attribution{font-size:10px}
+</style></head><body>
+<div id="map"></div>
+<div id="hud"><div class="card"><div id="title">🛵 Touring Vespa: Wisata Jakarta</div>
+<div id="target"></div></div><div class="card" id="stamps"></div></div>
+<div id="toast"></div>
+<div id="pad"><span></span><button data-k="up">▲</button><span></span>
+<button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const SPOTS=[
+ ["Monumen Nasional (Monas)",-6.1754024,106.8271692,"🗼"],
+ ["Museum Nasional",-6.1764,106.8222,"🏛️"],
+ ["Masjid Istiqlal",-6.1702,106.8314,"🕌"],
+ ["Kota Tua Jakarta",-6.1352,106.8133,"🏰"],
+ ["Pantai Ancol",-6.1223,106.8336,"🏖️"]];
+const map=L.map('map',{zoomControl:false}).setView([-6.1754,106.8272],15);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+ {attribution:'© OpenStreetMap contributors'}).addTo(map);
+let pos=L.latLng(-6.1800,106.8272), idx=0, done=[];
+const vespa=L.marker(pos,{icon:L.divIcon({className:'',html:'<div class="vespa">🛵</div>',iconSize:[0,0]})}).addTo(map);
+const pins=SPOTS.map(s=>L.marker([s[1],s[2]],
+ {icon:L.divIcon({className:'',html:'<div class="pin">'+s[3]+'</div>',iconSize:[0,0]})}).addTo(map).bindTooltip(s[0]));
+let line=L.polyline([],{color:'#ff5a36',weight:5,dashArray:'8 8'}).addTo(map);
+const keys={};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+document.querySelectorAll('#pad button').forEach(b=>{
+ const k=b.dataset.k;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=1});
+ b.addEventListener('pointerup',()=>keys[k]=0);
+ b.addEventListener('pointerleave',()=>keys[k]=0);});
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.opacity=1;
+ setTimeout(()=>t.style.opacity=0,2600);}
+function hud(){
+ document.getElementById('stamps').textContent=SPOTS.map((s,i)=>done[i]?'⭐':'☆').join('');
+ const el=document.getElementById('target');
+ if(idx>=SPOTS.length){el.textContent='Touring selesai! Semua tempat wisata terkunjungi 🎉';line.setLatLngs([]);return;}
+ const s=SPOTS[idx], d=Math.round(pos.distanceTo([s[1],s[2]]));
+ el.textContent='Tujuan: '+s[3]+' '+s[0]+' • '+d+' m';
+ line.setLatLngs([pos,[s[1],s[2]]]);}
+let last=performance.now();
+function loop(now){
+ const dt=Math.min(0.05,(now-last)/1000); last=now;
+ const sp=0.0016*dt*8; let moved=false;
+ if(keys['arrowup']||keys['w']||keys['up']){pos.lat+=sp;moved=true}
+ if(keys['arrowdown']||keys['s']||keys['down']){pos.lat-=sp;moved=true}
+ if(keys['arrowleft']||keys['a']||keys['left']){pos.lng-=sp;moved=true}
+ if(keys['arrowright']||keys['d']||keys['right']){pos.lng+=sp;moved=true}
+ if(moved){vespa.setLatLng(pos);map.panTo(pos,{animate:false});}
+ if(idx<SPOTS.length && pos.distanceTo([SPOTS[idx][1],SPOTS[idx][2]])<90){
+   done[idx]=true; toast('⭐ Sampai di '+SPOTS[idx][0]+'!'); idx++;}
+ hud(); requestAnimationFrame(loop);}
+hud(); requestAnimationFrame(loop);
+</script></body></html>
