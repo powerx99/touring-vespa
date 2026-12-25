@@ -370,17 +370,6 @@ for(let i=0;i<NSEG;i++){
  s.userData.shine=shine;
  const detail=new THREE.Mesh(glassShineGeo,roadDetailMat);
  detail.rotation.x=-Math.PI/2;detail.position.y=0.93;s.add(detail);s.position.z=-i*SEG;scene.add(s);segments.push(s);}
-// Gunung jauh
-for(let i=0;i<10;i++){
- const side=i%2?-1:1;
- const mr=120+rnd()*90,mh=150+rnd()*120;
- const m=new THREE.Mesh(new THREE.ConeGeometry(mr,mh,6),
-  new THREE.MeshLambertMaterial({color:0x4a3577,flatShading:true}));
- m.position.set(side*(260+rnd()*260),mh/2-6,-200-i*130);scene.add(m);
- const snow=new THREE.Mesh(new THREE.ConeGeometry(mr*0.3,mh*0.28,6),
-  new THREE.MeshLambertMaterial({color:0xe8e2ff,flatShading:true}));
- snow.position.set(m.position.x,mh*0.86-6,m.position.z);scene.add(snow);
-}
 // Kunang-kunang: titik cahaya lembut, muncul-hilang jelas, melayang sendiri
 const flies=(()=>{
  const n=150;
@@ -627,27 +616,6 @@ for(let i=0;i<10;i++){
  clouds.push({sprite:sp,baseOp,wind:5.5+crnd()*4.2,bob:crnd()*Math.PI*2,
   bobAmp:1.8+crnd()*2.5,baseY:y,zSpeed:0.20,wrapX:680,wrapZMin:-860,wrapZMax:110});
 }
-// Istana jauh di ujung jalan
-const castle=new THREE.Group();
-{const wall=new THREE.MeshBasicMaterial({map:wallTex,color:0xcfc0f5,fog:false});
- const roof=new THREE.MeshLambertMaterial({color:0x2fae8f});
- const keep=new THREE.Mesh(new THREE.BoxGeometry(46,74,30),wall);
- keep.position.y=37;castle.add(keep);
- for(const [x,h] of [[-34,96],[34,96],[0,128]]){
-  const tower=new THREE.Mesh(new THREE.CylinderGeometry(11,13,h,10),wall);
-  tower.position.set(x,h/2,0);castle.add(tower);
-  const cone=new THREE.Mesh(new THREE.ConeGeometry(15,30,10),roof);
-  cone.position.set(x,h+15,0);castle.add(cone);
-  const tip=new THREE.Mesh(new THREE.SphereGeometry(2.6,10,8),
-   new THREE.MeshBasicMaterial({color:0xffd166}));
-  tip.position.set(x,h+32,0);castle.add(tip);}
- for(let i=0;i<26;i++){
-  const win=new THREE.Mesh(new THREE.BoxGeometry(3,4.4,0.6),
-   new THREE.MeshBasicMaterial({color:0xffe98a}));
-  win.position.set(-20+Math.random()*40,10+Math.random()*58,15.4);
-  castle.add(win);}
- castle.position.set(0,0,-880);scene.add(castle);}
-
 let t=0,last=performance.now(),frames=0,fpsT=performance.now(),dist=0,boost=1;
 addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')boost=boost===1?10:1;});
 function loop(now){
