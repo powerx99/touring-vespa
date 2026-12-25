@@ -10,10 +10,10 @@
 #credit{position:absolute;z-index:10;left:10px;bottom:8px;color:#fff;font-size:11px;text-shadow:0 1px 4px #000}</style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.186.1/build/three.module.js"}}</script>
 </head><body>
-<div id="hud">🛵 Touring Vespa 3D — sekitar Monas<small id="status">Memuat gedung dari OpenStreetMap…</small></div>
+<div id="hud">🛵 Touring Vespa 3D — sekitar Monas<small id="status">Memuat jalan dari OpenStreetMap…</small></div>
 <div id="pad"><span></span><button data-k="up">▲</button><span></span>
 <button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div>
-<div id="credit">Data gedung & jalan © OpenStreetMap contributors (ODbL)</div>
+<div id="credit">Data jalan © OpenStreetMap contributors (ODbL)</div>
 <script type="module">
 import * as THREE from 'three';
 const CENTER={lat:-6.1754024,lon:106.8271692};
@@ -22,7 +22,7 @@ scene.background=new THREE.Color(0x87b5d6);
 scene.fog=new THREE.Fog(0x87b5d6,300,1400);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,3000);
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xcfe8ff,0x4a5a3a,1.15));
 const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(200,320,120);scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),
@@ -58,44 +58,38 @@ const winCanvas=document.createElement('canvas');winCanvas.width=64;winCanvas.he
 const winTex=new THREE.CanvasTexture(winCanvas);
 winTex.wrapS=winTex.wrapT=THREE.RepeatWrapping;winTex.repeat.set(0.14,0.14);
 async function loadCity(){
- const q=`[out:json][timeout:30];(way["building"](around:700,${CENTER.lat},${CENTER.lon});
-  way["highway"](around:700,${CENTER.lat},${CENTER.lon}););out geom;`;
+ const q=`[out:json][timeout:30];way["highway"](around:900,${CENTER.lat},${CENTER.lon});out geom;`;
  let data=null;
  for(const host of ['https://overpass-api.de/api/interpreter',
                     'https://overpass.kumi.systems/api/interpreter']){
   try{const r=await fetch(host+'?data='+encodeURIComponent(q));
       if(r.ok){data=await r.json();break;}}catch(e){}}
  if(!data){document.getElementById('status').textContent='Gagal memuat peta, coba refresh.';return;}
- let buildings=0,roads=0;
- const roadMat=new THREE.LineBasicMaterial({color:0x3c4148});
+ let roads=0;
+ const posArr=[],idxArr=[],colArr=[];
+ const roadColor={motorway:[0.16,0.17,0.2],trunk:[0.18,0.19,0.22],primary:[0.2,0.21,0.24],
+  secondary:[0.23,0.24,0.27],tertiary:[0.26,0.27,0.3],residential:[0.3,0.31,0.34],
+  service:[0.36,0.37,0.39],footway:[0.55,0.53,0.48],path:[0.55,0.53,0.48]};
  for(const el of data.elements){
-  if(!el.geometry||el.geometry.length<2)continue;
+  if(!el.geometry||el.geometry.length<2||!el.tags||!el.tags.highway)continue;
   const pts=el.geometry.map(g=>toXZ(g.lat,g.lon));
-  if(el.tags&&el.tags.building){
-   const shape=new THREE.Shape();
-   pts.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));
-   const h=parseFloat(el.tags['building:levels']||0)*3.2||
-           parseFloat(el.tags.height||0)||(8+((el.id*7)%5)*5);
-   const geo=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false});
-   const shade=0.72+((el.id*13)%10)/38;
-   const mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial(
-     {color:new THREE.Color(shade,shade*0.94,shade*0.86),map:winTex}));
-   mesh.rotation.x=-Math.PI/2;scene.add(mesh);buildings++;
-  }else if(el.tags&&el.tags.highway){
-   const wdt={motorway:14,trunk:12,primary:11,secondary:9,tertiary:8,residential:6,service:4,footway:2,path:2}[el.tags.highway]||5;
-   const posArr=[],idxArr=[];
-   pts.forEach(([x,z],i)=>{
-    const [nx,nz]=pts[Math.min(i+1,pts.length-1)],[px,pz]=pts[Math.max(i-1,0)];
-    let dx=nx-px,dz=nz-pz;const len=Math.hypot(dx,dz)||1;dx/=len;dz/=len;
-    posArr.push(x-dz*wdt/2,0.05,z+dx*wdt/2,x+dz*wdt/2,0.05,z-dx*wdt/2);
-    if(i>0){const a=(i-1)*2;idxArr.push(a,a+1,a+2,a+1,a+3,a+2);}});
-   const g=new THREE.BufferGeometry();
-   g.setAttribute('position',new THREE.Float32BufferAttribute(posArr,3));
-   g.setIndex(idxArr);g.computeVertexNormals();
-   scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x3c4148})));roads++;
-  }}
+  const wdt={motorway:14,trunk:12,primary:11,secondary:9,tertiary:8,residential:6,service:4,footway:2.4,path:2.4}[el.tags.highway]||5;
+  const col=roadColor[el.tags.highway]||[0.28,0.29,0.32];
+  const base=posArr.length/3;
+  pts.forEach(([x,z],i)=>{
+   const [nx,nz]=pts[Math.min(i+1,pts.length-1)],[px,pz]=pts[Math.max(i-1,0)];
+   let dx=nx-px,dz=nz-pz;const len=Math.hypot(dx,dz)||1;dx/=len;dz/=len;
+   posArr.push(x-dz*wdt/2,0.05,z+dx*wdt/2,x+dz*wdt/2,0.05,z-dx*wdt/2);
+   colArr.push(...col,...col);
+   if(i>0){const a=base+(i-1)*2;idxArr.push(a,a+1,a+2,a+1,a+3,a+2);}});
+  roads++;}
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(posArr,3));
+ g.setAttribute('color',new THREE.Float32BufferAttribute(colArr,3));
+ g.setIndex(idxArr);g.computeVertexNormals();
+ scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true})));
  document.getElementById('status').textContent=
-  buildings+' gedung + '+roads+' jalan asli. Gas pakai WASD / tombol panah!';
+  roads+' jalan asli sekitar Monas. Gas pakai WASD / tombol panah!';
 }
 loadCity();
 const keys={};
@@ -123,5 +117,5 @@ function loop(now){
  renderer.render(scene,camera);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+ camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);});
 </script></body></html>
