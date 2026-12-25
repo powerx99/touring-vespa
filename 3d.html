@@ -1,0 +1,113 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Touring Vespa 3D — Monas, Jakarta</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;font-family:Arial;background:#87b5d6}
+#hud{position:absolute;z-index:10;left:12px;top:12px;background:rgba(10,14,20,.88);color:#fff;
+ border-radius:16px;padding:12px 16px;font-weight:700}
+#hud small{display:block;color:#ffd166;margin-top:3px;font-weight:700}
+#pad{position:absolute;z-index:10;right:16px;bottom:22px;display:grid;grid-template-columns:56px 56px 56px;gap:6px}
+#pad button{height:56px;border:0;border-radius:16px;background:rgba(10,14,20,.85);color:#fff;font-size:24px}
+#credit{position:absolute;z-index:10;left:10px;bottom:8px;color:#fff;font-size:11px;text-shadow:0 1px 4px #000}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.186.1/build/three.module.js"}}</script>
+</head><body>
+<div id="hud">🛵 Touring Vespa 3D — sekitar Monas<small id="status">Memuat gedung dari OpenStreetMap…</small></div>
+<div id="pad"><span></span><button data-k="up">▲</button><span></span>
+<button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div>
+<div id="credit">Data gedung & jalan © OpenStreetMap contributors (ODbL)</div>
+<script type="module">
+import * as THREE from 'three';
+const CENTER={lat:-6.1754024,lon:106.8271692};
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87b5d6);
+scene.fog=new THREE.Fog(0x87b5d6,300,1400);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,3000);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xcfe8ff,0x4a5a3a,1.15));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(200,320,120);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),
+ new THREE.MeshLambertMaterial({color:0x7fae5c}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+const toXZ=(lat,lon)=>[(lon-CENTER.lon)*110320*Math.cos(CENTER.lat*Math.PI/180),
+                       -(lat-CENTER.lat)*110540];
+// Vespa sederhana: badan, roda, stang, pengendara
+const vespa=new THREE.Group();
+const bodyMat=new THREE.MeshLambertMaterial({color:0x2e8b8b});
+const body=new THREE.Mesh(new THREE.BoxGeometry(0.55,0.55,1.7),bodyMat);body.position.y=0.55;vespa.add(body);
+const shield=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.9,0.18),bodyMat);
+shield.position.set(0,0.95,0.75);shield.rotation.x=-0.25;vespa.add(shield);
+const wheelGeo=new THREE.CylinderGeometry(0.32,0.32,0.16,20);
+const wheelMat=new THREE.MeshLambertMaterial({color:0x1a1a1a});
+for(const z of [0.78,-0.78]){const w=new THREE.Mesh(wheelGeo,wheelMat);
+ w.rotation.z=Math.PI/2;w.position.set(0,0.32,z);vespa.add(w);}
+const rider=new THREE.Mesh(new THREE.CapsuleGeometry(0.26,0.6,4,10),
+ new THREE.MeshLambertMaterial({color:0xff5a36}));rider.position.set(0,1.25,-0.1);vespa.add(rider);
+const helmet=new THREE.Mesh(new THREE.SphereGeometry(0.27,18,14),
+ new THREE.MeshLambertMaterial({color:0xffd166}));helmet.position.set(0,1.85,-0.05);vespa.add(helmet);
+vespa.position.set(0,0,60);scene.add(vespa);
+// Monas sebagai penanda tengah
+const monas=new THREE.Group();
+const tower=new THREE.Mesh(new THREE.CylinderGeometry(3,5,110,8),
+ new THREE.MeshLambertMaterial({color:0xe8e2d4}));tower.position.y=55;monas.add(tower);
+const flame=new THREE.Mesh(new THREE.ConeGeometry(3.4,12,8),
+ new THREE.MeshLambertMaterial({color:0xffc233}));flame.position.y=116;monas.add(flame);
+scene.add(monas);
+async function loadCity(){
+ const q=`[out:json][timeout:30];(way["building"](around:700,${CENTER.lat},${CENTER.lon});
+  way["highway"](around:700,${CENTER.lat},${CENTER.lon}););out geom;`;
+ let data=null;
+ for(const host of ['https://overpass-api.de/api/interpreter',
+                    'https://overpass.kumi.systems/api/interpreter']){
+  try{const r=await fetch(host+'?data='+encodeURIComponent(q));
+      if(r.ok){data=await r.json();break;}}catch(e){}}
+ if(!data){document.getElementById('status').textContent='Gagal memuat peta, coba refresh.';return;}
+ let buildings=0,roads=0;
+ const roadMat=new THREE.LineBasicMaterial({color:0x3c4148});
+ for(const el of data.elements){
+  if(!el.geometry||el.geometry.length<2)continue;
+  const pts=el.geometry.map(g=>toXZ(g.lat,g.lon));
+  if(el.tags&&el.tags.building){
+   const shape=new THREE.Shape();
+   pts.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));
+   const h=parseFloat(el.tags['building:levels']||0)*3.2||
+           parseFloat(el.tags.height||0)||(8+((el.id*7)%5)*5);
+   const geo=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false});
+   const shade=0.72+((el.id*13)%10)/38;
+   const mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial(
+     {color:new THREE.Color(shade,shade*0.94,shade*0.86)}));
+   mesh.rotation.x=-Math.PI/2;scene.add(mesh);buildings++;
+  }else if(el.tags&&el.tags.highway){
+   const v=pts.map(([x,z])=>new THREE.Vector3(x,0.06,z));
+   scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),roadMat));roads++;
+  }}
+ document.getElementById('status').textContent=
+  buildings+' gedung + '+roads+' jalan asli. Gas pakai WASD / tombol panah!';
+}
+loadCity();
+const keys={};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=1});
+ b.addEventListener('pointerup',()=>keys[k]=0);
+ b.addEventListener('pointerleave',()=>keys[k]=0);});
+let heading=Math.PI,speed=0,last=performance.now();
+function loop(now){
+ const dt=Math.min(0.05,(now-last)/1000);last=now;
+ if(keys['arrowup']||keys['w']||keys['up'])speed=Math.min(26,speed+22*dt);
+ else if(keys['arrowdown']||keys['s']||keys['down'])speed=Math.max(-8,speed-26*dt);
+ else speed*=Math.pow(0.25,dt);
+ if(keys['arrowleft']||keys['a']||keys['left'])heading+=1.7*dt*(speed<0?-1:1);
+ if(keys['arrowright']||keys['d']||keys['right'])heading-=1.7*dt*(speed<0?-1:1);
+ vespa.position.x+=Math.sin(heading)*speed*dt;
+ vespa.position.z+=Math.cos(heading)*speed*dt;
+ vespa.rotation.y=heading;
+ const camX=vespa.position.x-Math.sin(heading)*15;
+ const camZ=vespa.position.z-Math.cos(heading)*15;
+ camera.position.lerp(new THREE.Vector3(camX,8,camZ),0.08);
+ camera.lookAt(vespa.position.x,2,vespa.position.z);
+ renderer.render(scene,camera);requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script></body></html>
