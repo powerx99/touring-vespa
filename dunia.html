@@ -197,7 +197,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),
  new THREE.MeshLambertMaterial({map:grassTex,color:0x9fd8b0}));
 ground.rotation.x=-Math.PI/2;ground.position.z=-500;scene.add(ground);
 // Jalan lurus tak berujung: segmen didaur ulang
-const SEG=60,NSEG=10,segments=[],treeSpots=[],swayingTrees=[];
+const SEG=60,NSEG=10,segments=[],treeSpots=[],swayingTrees=[],islandSpots=[],bobbingIslands=[];
 const roadMat=new THREE.MeshLambertMaterial({color:0x3b3355});
 const edgeMat=new THREE.MeshBasicMaterial({color:0x7df9ff});
 const runeMat=new THREE.MeshBasicMaterial({color:0xffd166});
