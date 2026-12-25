@@ -112,8 +112,8 @@ function loop(now){
  const dt=Math.min(0.05,(now-last)/1000);last=now;t+=dt;
  const u=((t*16)%(corridorLen-80))/corridorLen;
  const pt=corridor.getPointAt(u),tan=corridor.getTangentAt(u);
- camera.position.set(pt.x-tan.x*6,17,pt.z-tan.z*6);
- camera.lookAt(pt.x+tan.x*90+Math.sin(dragX)*60,6+dragY*50,pt.z+tan.z*90);
+ camera.position.set(pt.x-tan.x*34,30,pt.z-tan.z*34);
+ camera.lookAt(pt.x+tan.x*70+Math.sin(dragX)*60,4+dragY*50,pt.z+tan.z*70);
  renderer.render(scene,camera);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
