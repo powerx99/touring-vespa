@@ -1,138 +1,141 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Dunia Jalan — Yogyakarta</title>
-<style>html,body{margin:0;height:100%;overflow:hidden;font-family:Arial;background:#2b2a3d}
-#hud{position:absolute;z-index:10;left:12px;top:12px;background:rgba(10,14,20,.88);color:#fff;
+<title>Dunia Fantasi — Jalan Lurus</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;font-family:Arial;background:#1b1035}
+#hud{position:absolute;z-index:10;left:12px;top:12px;background:rgba(20,10,40,.85);color:#fff;
  border-radius:16px;padding:12px 16px;font-weight:700}
-#hud small{display:block;color:#ffd166;margin-top:3px}
-#credit{position:absolute;z-index:10;left:10px;bottom:8px;color:#fff;font-size:11px;text-shadow:0 1px 4px #000}</style>
+#hud small{display:block;color:#ffd166;margin-top:3px}</style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.186.1/build/three.module.js"}}</script>
 </head><body>
-<div id="hud">🌆 Dunia Jalan — Yogyakarta<small id="status">Memuat dunia…</small></div>
-<div id="credit">Peta © OpenStreetMap contributors (ODbL)</div>
+<div id="hud">✨ Dunia Fantasi — Jalan Lurus<small id="status">Memuat…</small></div>
 <script type="module">
 import * as THREE from 'three';
-addEventListener('error',e=>{const d=document.getElementById('debug');if(d)d.textContent='Error: '+e.message;});
-const CENTER={lat:-7.7929,lon:110.3658};
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x8a6a7d);
-scene.fog=new THREE.Fog(0x8a6a7d,300,1100);
-const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,0.1,4000);
+scene.background=new THREE.Color(0x2a1650);
+scene.fog=new THREE.Fog(0x3a1e66,120,620);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,3000);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
 renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffd9b0,0x3a3f55,1.05));
-const sun=new THREE.DirectionalLight(0xffb36b,2.0);
-sun.position.set(-260,180,120);scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),
- new THREE.MeshLambertMaterial({color:0x9a938a}));
-ground.rotation.x=-Math.PI/2;scene.add(ground);
-async function loadMap(){
- const z=17,n=7;
- const x0=Math.floor((CENTER.lon+180)/360*2**z);
- const y0=Math.floor((1-Math.log(Math.tan(CENTER.lat*Math.PI/180)+
-  1/Math.cos(CENTER.lat*Math.PI/180))/Math.PI)/2*2**z);
- const cv=document.createElement('canvas');cv.width=cv.height=256*n;
- const ctx=cv.getContext('2d');const jobs=[];
- for(let dy=0;dy<n;dy++)for(let dx=0;dx<n;dx++){
-  const img=new Image();img.crossOrigin='anonymous';
-  jobs.push(new Promise(res=>{img.onload=()=>{ctx.drawImage(img,dx*256,dy*256);res()};
-   img.onerror=res;
-   img.src=`https://tile.openstreetmap.org/${z}/${x0-3+dx}/${y0-3+dy}.png`;}));}
- await Promise.all(jobs);
- const tex=new THREE.CanvasTexture(cv);
- tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
- const tileM=40075016.686*Math.cos(CENTER.lat*Math.PI/180)/2**z;
- const size=tileM*n;
- ground.geometry=new THREE.PlaneGeometry(size,size);
- ground.material=new THREE.MeshLambertMaterial({map:tex});
- const lonC=(x0+0.5)/2**z*360-180;
- const latC=Math.atan(Math.sinh(Math.PI*(1-2*(y0+0.5)/2**z)))*180/Math.PI;
- ground.position.x=(CENTER.lon-lonC)*110320*Math.cos(CENTER.lat*Math.PI/180);
- ground.position.z=(latC-CENTER.lat)*110540;
-}
-loadMap();
-async function loadWorld(){
- const d=await (await fetch('jogja-roads.json?v=1')).json();
+scene.add(new THREE.HemisphereLight(0xb79cff,0x1e3a2e,1.15));
+const moon=new THREE.DirectionalLight(0xd9c8ff,1.8);
+moon.position.set(-120,220,-80);scene.add(moon);
+// Bulan besar + bintang
+const moonBall=new THREE.Mesh(new THREE.SphereGeometry(60,32,24),
+ new THREE.MeshBasicMaterial({color:0xf5ead0,fog:false}));
+moonBall.position.set(-260,240,-900);scene.add(moonBall);
+{const n=900,pos=new Float32Array(n*3);
+ for(let i=0;i<n;i++){pos[i*3]=(Math.random()-0.5)*2200;
+  pos[i*3+1]=120+Math.random()*700;pos[i*3+2]=-Math.random()*1400+200;}
  const g=new THREE.BufferGeometry();
- g.setAttribute('position',new THREE.Float32BufferAttribute(d.pos,3));
- g.setAttribute('color',new THREE.Float32BufferAttribute(d.col,3));
- g.setIndex(d.idx);
- scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial(
-  {vertexColors:true,side:THREE.DoubleSide})));
- const bs=await (await fetch('jogja-buildings.json?v=1')).json();
- bs.sort((a,b)=>{
-  const ca=a.pts[0],cb=b.pts[0];
-  return Math.hypot(ca[0],ca[1])-Math.hypot(cb[0],cb[1]);});
- const list=bs.slice(0,1400);
- const chunks=new Map();
- const palette=[[0.92,0.87,0.78],[0.85,0.78,0.68],[0.78,0.72,0.66],
-  [0.88,0.80,0.70],[0.72,0.70,0.72],[0.90,0.82,0.74]];
- list.forEach((b,bi)=>{
-  const pts=b.pts,h=b.h,c=palette[bi%palette.length];
-  const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length;
-  const cz=pts.reduce((s,p)=>s+p[1],0)/pts.length;
-  const band=Math.floor(cz/150);
-  if(!chunks.has(band))chunks.set(band,{pos:[],col:[],idx:[],base:0,z:band*150+75});
-  const ch=chunks.get(band);
-  for(let i=0;i<pts.length-1;i++){
-   const [x1,z1]=pts[i],[x2,z2]=pts[i+1];
-   const shade=0.72+0.28*Math.abs(Math.sin(Math.atan2(z2-z1,x2-x1)));
-   const cc=c.map(v=>v*shade);
-   ch.pos.push(x1,0,z1,x2,0,z2,x2,h,z2,x1,h,z1);
-   for(let k=0;k<4;k++)ch.col.push(...cc);
-   ch.idx.push(ch.base,ch.base+1,ch.base+2,ch.base,ch.base+2,ch.base+3);ch.base+=4;
-   ch.pos.push(x1,h,z1,x2,h,z2,cx,h+0.01,cz);
-   const rc=c.map(v=>v*0.55);
-   for(let k=0;k<3;k++)ch.col.push(...rc);
-   ch.idx.push(ch.base,ch.base+1,ch.base+2);ch.base+=3;
+ g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ scene.add(new THREE.Points(g,new THREE.PointsMaterial(
+  {color:0xffffff,size:2.2,fog:false})));}
+// Tanah fantasi
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),
+ new THREE.MeshLambertMaterial({color:0x2e5d43}));
+ground.rotation.x=-Math.PI/2;ground.position.z=-500;scene.add(ground);
+// Jalan lurus tak berujung: segmen didaur ulang
+const SEG=60,NSEG=14,segments=[];
+const roadMat=new THREE.MeshLambertMaterial({color:0x3b3355});
+const edgeMat=new THREE.MeshBasicMaterial({color:0x7df9ff});
+const runeMat=new THREE.MeshBasicMaterial({color:0xffd166});
+const trunkMat=new THREE.MeshLambertMaterial({color:0x4a2f4f});
+const leafMats=[0x7b4fd0,0x2fae8f,0xd04f9e,0x4f7bd0].map(c=>
+ new THREE.MeshLambertMaterial({color:c}));
+const crystalMats=[0x7df9ff,0xff8ae2,0xb79cff].map(c=>
+ new THREE.MeshBasicMaterial({color:c}));
+let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+function makeSegment(){
+ const g=new THREE.Group();
+ const road=new THREE.Mesh(new THREE.BoxGeometry(16,0.5,SEG),roadMat);
+ road.position.y=0.25;g.add(road);
+ for(const sx of [-1,1]){
+  const edge=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.18,SEG),edgeMat);
+  edge.position.set(sx*7.6,0.55,0);g.add(edge);}
+ for(let i=0;i<4;i++){
+  const rune=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.1,3),runeMat);
+  rune.position.set(0,0.55,-SEG/2+8+i*15);g.add(rune);}
+ // pohon fantasi + kristal + jamur bercahaya di sisi jalan
+ for(let i=0;i<7;i++){
+  const side=rnd()<0.5?-1:1;
+  const x=side*(13+rnd()*46),z=-SEG/2+rnd()*SEG,k=rnd();
+  if(k<0.45){
+   const h=6+rnd()*8;
+   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.6,h,7),trunkMat);
+   trunk.position.set(x,h/2,z);g.add(trunk);
+   const crown=new THREE.Mesh(new THREE.SphereGeometry(2.6+rnd()*2.2,10,8),
+    leafMats[Math.floor(rnd()*leafMats.length)]);
+   crown.position.set(x,h+2,z);crown.scale.y=1.25;g.add(crown);
+  }else if(k<0.75){
+   const h=2.5+rnd()*5;
+   const cr=new THREE.Mesh(new THREE.ConeGeometry(0.9+rnd()*0.8,h,6),
+    crystalMats[Math.floor(rnd()*crystalMats.length)]);
+   cr.position.set(x,h/2,z);cr.rotation.z=(rnd()-0.5)*0.35;g.add(cr);
+  }else{
+   const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.45,1.6,8),
+    new THREE.MeshLambertMaterial({color:0xf0e6ff}));
+   stem.position.set(x,0.8,z);g.add(stem);
+   const cap=new THREE.Mesh(new THREE.SphereGeometry(1.5,12,8),
+    crystalMats[Math.floor(rnd()*crystalMats.length)]);
+   cap.position.set(x,1.7,z);cap.scale.y=0.55;g.add(cap);
   }
- });
- window.__chunks=[];
- for(const ch of chunks.values()){
-  const bg=new THREE.BufferGeometry();
-  bg.setAttribute('position',new THREE.Float32BufferAttribute(ch.pos,3));
-  bg.setAttribute('color',new THREE.Float32BufferAttribute(ch.col,3));
-  bg.setIndex(ch.idx);bg.computeVertexNormals();
-  const mesh=new THREE.Mesh(bg,new THREE.MeshLambertMaterial(
-   {vertexColors:true,side:THREE.DoubleSide}));
-  mesh.userData.z=ch.z;scene.add(mesh);window.__chunks.push(mesh);
  }
-document.getElementById('status').textContent=
-  d.roads+' jalan + '+list.length+' gedung Yogyakarta. Dunia saja, belum ada kendaraan.';
+ // pulau melayang sesekali
+ if(rnd()<0.4){
+  const side=rnd()<0.5?-1:1;
+  const isle=new THREE.Group();
+  const rock=new THREE.Mesh(new THREE.ConeGeometry(7+rnd()*6,12,7),
+   new THREE.MeshLambertMaterial({color:0x5a4a7a}));
+  rock.rotation.x=Math.PI;isle.add(rock);
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(7,6,2,7),
+   new THREE.MeshLambertMaterial({color:0x2e7d5b}));
+  top.position.y=6.5;isle.add(top);
+  const tree=new THREE.Mesh(new THREE.SphereGeometry(3.4,10,8),
+   leafMats[Math.floor(rnd()*leafMats.length)]);
+  tree.position.y=11;isle.add(tree);
+  isle.position.set(side*(55+rnd()*70),26+rnd()*26,-SEG/2+rnd()*SEG);
+  g.add(isle);
+ }
+ return g;
 }
-loadWorld();
-// Kamera terbang pelan menyusuri koridor Malioboro, geser untuk melihat
-let t=0,dragX=0,dragY=0,down=false,lx=0,ly=0;
-addEventListener('pointerdown',e=>{down=true;lx=e.clientX;ly=e.clientY});
-addEventListener('pointerup',()=>down=false);
-addEventListener('pointermove',e=>{if(!down)return;
- dragX+=(e.clientX-lx)*0.005;dragY=Math.max(-0.4,Math.min(0.5,dragY+(e.clientY-ly)*0.003));
- lx=e.clientX;ly=e.clientY;});
-const corridorPts=[[40,-306],[24,-180],[10,-62],[-14,120],[-45,383],[-88,640]];
-const corridorSegs=[];let corridorLen=0;
-for(let i=0;i<corridorPts.length-1;i++){
- const l=Math.hypot(corridorPts[i+1][0]-corridorPts[i][0],
-  corridorPts[i+1][1]-corridorPts[i][1]);
- corridorSegs.push(l);corridorLen+=l;}
-let last=performance.now(),frames=0,fpsT=performance.now(),fps=0;
+for(let i=0;i<NSEG;i++){
+ const s=makeSegment();s.position.z=-i*SEG;scene.add(s);segments.push(s);}
+// Gunung jauh
+for(let i=0;i<10;i++){
+ const side=i%2?-1:1;
+ const m=new THREE.Mesh(new THREE.ConeGeometry(120+rnd()*90,150+rnd()*120,6),
+  new THREE.MeshLambertMaterial({color:0x4a3577}));
+ m.position.set(side*(260+rnd()*260),40,-200-i*130);scene.add(m);
+ const snow=new THREE.Mesh(new THREE.ConeGeometry(34,44,6),
+  new THREE.MeshBasicMaterial({color:0xffffff}));
+ snow.position.set(m.position.x,m.position.y+78,m.position.z);scene.add(snow);
+}
+// Kunang-kunang
+const flies=(()=>{const n=240,pos=new Float32Array(n*3);
+ for(let i=0;i<n;i++){pos[i*3]=(Math.random()-0.5)*90;
+  pos[i*3+1]=1+Math.random()*9;pos[i*3+2]=-Math.random()*500;}
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ const p=new THREE.Points(g,new THREE.PointsMaterial(
+  {color:0xffe98a,size:0.55,transparent:true,opacity:0.9}));
+ scene.add(p);return p;})();
+let t=0,last=performance.now(),frames=0,fpsT=performance.now();
 function loop(now){
  const dt=Math.min(0.05,(now-last)/1000);last=now;t+=dt;
- let d=(t*16)%(corridorLen-80),k=0;
- while(k<corridorSegs.length-1&&d>corridorSegs[k]){d-=corridorSegs[k];k++;}
- const [x1,z1]=corridorPts[k],[x2,z2]=corridorPts[k+1];
- const l=corridorSegs[k]||1,f=d/l;
- const px=x1+(x2-x1)*f,pz=z1+(z2-z1)*f;
- const tx=(x2-x1)/l,tz=(z2-z1)/l;
- camera.position.set(px-tx*34,30,pz-tz*34);
- camera.lookAt(px+tx*70+Math.sin(dragX)*60,4+dragY*50,pz+tz*70);
- if(window.__chunks)for(const m of window.__chunks)
-   m.visible=Math.abs(m.userData.z-camera.position.z)<300;
-  frames++;if(now-fpsT>500){fps=Math.round(frames*1000/(now-fpsT));frames=0;fpsT=now;
-   document.getElementById('status').textContent='FPS '+fps+' · potongan gedung aktif '+
-    (window.__chunks?window.__chunks.filter(m=>m.visible).length:0)+'/'+
-    (window.__chunks?window.__chunks.length:0);}
-  renderer.render(scene,camera);requestAnimationFrame(loop);}
+ const speed=17;
+ for(const s of segments){
+  s.position.z+=speed*dt;
+  if(s.position.z>SEG)s.position.z-=SEG*NSEG;}
+ ground.position.z=-500+((t*speed)%SEG);
+ flies.position.z=(t*speed)%500;
+ camera.position.set(Math.sin(t*0.35)*2.2,7.5,16);
+ camera.lookAt(0,3.2,-90);
+ frames++;if(now-fpsT>500){
+  document.getElementById('status').textContent=
+   'FPS '+Math.round(frames*1000/(now-fpsT))+' · jalan lurus tanpa ujung';
+  frames=0;fpsT=now;}
+ renderer.render(scene,camera);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
