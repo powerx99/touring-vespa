@@ -128,7 +128,7 @@ KARAKTER.forEach((k,i)=>{
  scene.add(new THREE.HemisphereLight(0xd9c8ff,0x2a1650,1.6));
  const sun=new THREE.DirectionalLight(0xffc9a3,1.4);sun.position.set(3,6,5);scene.add(sun);
  let model=buatKarakter(k);scene.add(model);
- const GLB={om:'models/om-botak.glb?v=5',galak:'models/mbak-galak.glb?v=2'};
+ const GLB={om:'models/om-botak.glb?v=6',galak:'models/mbak-galak.glb?v=3'};
  if(GLB[k.jenis]){new GLTFLoader().load(GLB[k.jenis],g=>{
   scene.remove(model);model=g.scene;model.scale.setScalar(.68);
   const kainBaju=new THREE.TextureLoader().load(k.jenis==='galak'?'textures/kain-baju-merah.jpg':'textures/kain-baju.jpg');
