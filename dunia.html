@@ -325,9 +325,9 @@ new GLTFLoader().load('models/gerbang-arch.glb?v=3',g=>{
    if(o.isMesh&&o.material){
    o.material=new THREE.MeshLambertMaterial({map:wallTex,emissiveMap:wallTex,
     color:0xe8dcff,emissive:0x665588,emissiveIntensity:0.8,flatShading:true});}});
-  gate.scale.set(1,1,1);gate.position.set(0,0,spot.z);
+  gate.scale.set(1.45,1.15,1.15);gate.position.set(0,0,spot.z);
   spot.seg.add(gate);
-  for(const sx of[-10.5,10.5]){
+  for(const sx of[-14.5,14.5]){
    const orb=new THREE.Mesh(new THREE.SphereGeometry(0.55,10,8),
     new THREE.MeshBasicMaterial({color:0xffd76a}));
    orb.position.set(sx,12.5,spot.z);spot.seg.add(orb);}}});
