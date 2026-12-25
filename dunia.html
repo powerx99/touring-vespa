@@ -212,7 +212,7 @@ function makeSegment(){
  // pohon fantasi + kristal + jamur bercahaya di sisi jalan
  for(let i=0;i<4;i++){
   const side=rnd()<0.5?-1:1;
-  const x=side*(13+rnd()*46),z=-SEG/2+rnd()*SEG,k=rnd();
+  const x=side*(17+rnd()*42),z=-SEG/2+rnd()*SEG,k=rnd();
   if(k<0.45){
    treeSpots.push({seg:g,x,z,scale:0.85+rnd()*0.7,rot:rnd()*Math.PI*2,
     tint:Math.floor(rnd()*4),phase:rnd()*Math.PI*2});
@@ -302,8 +302,8 @@ new GLTFLoader().load('models/pohon-quaternius.glb?v=1',g=>{
   if(i%2===0||!variants.length)continue;
   const src=variants[i%variants.length];
   const tree=src.clone(true);
-  tree.position.set(spot.x-src.position.x*spot.scale*2.2,0,spot.z);
-  tree.scale.setScalar(spot.scale*2.2);
+  tree.position.set(spot.x-src.position.x*spot.scale*1.8,0,spot.z);
+  tree.scale.setScalar(spot.scale*1.8);
   tree.rotation.y=spot.rot;
   tree.traverse(o=>{if(o.isMesh&&o.material){
    const m=o.material;const t=treeTints[spot.tint];
@@ -317,14 +317,14 @@ new GLTFLoader().load('models/pohon-quaternius.glb?v=1',g=>{
    o.material=cheap;}});
   spot.seg.add(tree);
   swayingTrees.push({tree,phase:spot.phase,baseRot:spot.rot});}});
-new GLTFLoader().load('models/gerbang-arch.glb?v=1',g=>{
+new GLTFLoader().load('models/gerbang-arch.glb?v=2',g=>{
  for(const spot of gateSpots){
   const gate=g.scene.clone(true);
   gate.traverse(o=>{if(/left|right/i.test(o.name))o.visible=false;
    if(o.isMesh&&o.material){
    o.material=new THREE.MeshLambertMaterial({map:wallTex,emissiveMap:wallTex,
     color:0xe8dcff,emissive:0x665588,emissiveIntensity:0.8,flatShading:true});}});
-  gate.scale.set(4.6,4.6,4.6);gate.position.set(0,0,spot.z);
+  gate.scale.set(1,1,1);gate.position.set(0,0,spot.z);
   spot.seg.add(gate);
   for(const sx of[-10.5,10.5]){
    const orb=new THREE.Mesh(new THREE.SphereGeometry(0.55,10,8),
