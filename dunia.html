@@ -135,13 +135,15 @@ const ZONES=['🐠 Jalan Kaca Ikan','🌋 Jalan Kaca Lava','💎 Jalan Kristal',
 const roadVariants=[null,null,null,null];
 const loader=new GLTFLoader();
 ['jalan-kaca-ikan','jalan-kaca-lava','jalan-kristal','jalan-pelangi'].forEach((n,vi)=>{
- loader.load('models/jalan/'+n+'.glb?v=4',g=>{
+ loader.load('models/jalan/'+n+'.glb?v=5',g=>{
   g.scene.traverse(o=>{if(o.isMesh&&o.material){
-    const m=o.material;
-    o.material=new THREE.MeshLambertMaterial({color:m.color,
-     emissive:m.emissive||new THREE.Color(0),
-     emissiveIntensity:m.emissiveIntensity??1,
-     transparent:!!m.transparent,opacity:m.opacity??1});}});
+    const m=o.material,vc=o.geometry.hasAttribute('color');
+    o.material=m.name==='glow'
+     ?new THREE.MeshBasicMaterial({color:m.color,vertexColors:vc})
+     :new THREE.MeshLambertMaterial({color:m.color,vertexColors:vc,
+       emissive:m.emissive||new THREE.Color(0),
+       emissiveIntensity:m.emissiveIntensity??1,
+       transparent:!!m.transparent,opacity:m.opacity??1,depthWrite:!m.transparent});}});
    roadVariants[vi]=g.scene;
  });});
 for(let i=0;i<NSEG;i++){
