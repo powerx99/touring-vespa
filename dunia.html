@@ -18,11 +18,11 @@ scene.background=new THREE.Color(0x2a1650);
 scene.fog=new THREE.Fog(0x3a1e66,120,620);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,3000);
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
+renderer.setPixelRatio(1);
 renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
 const pmrem=new THREE.PMREMGenerator(renderer);
 scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
-scene.environmentIntensity=0.15;
+scene.environmentIntensity=0.1;
 scene.add(new THREE.HemisphereLight(0xb79cff,0x1e3a2e,1.15));
 const moon=new THREE.DirectionalLight(0xd9c8ff,1.8);
 moon.position.set(-120,220,-80);scene.add(moon);
@@ -42,7 +42,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),
  new THREE.MeshLambertMaterial({color:0x2e5d43}));
 ground.rotation.x=-Math.PI/2;ground.position.z=-500;scene.add(ground);
 // Jalan lurus tak berujung: segmen didaur ulang
-const SEG=60,NSEG=14,segments=[];
+const SEG=60,NSEG=10,segments=[];
 const roadMat=new THREE.MeshLambertMaterial({color:0x3b3355});
 const edgeMat=new THREE.MeshBasicMaterial({color:0x7df9ff});
 const runeMat=new THREE.MeshBasicMaterial({color:0xffd166});
@@ -120,9 +120,6 @@ const loader=new GLTFLoader();
 ['jalan-kaca-ikan','jalan-kaca-lava','jalan-kristal','jalan-pelangi'].forEach((n,vi)=>{
  loader.load('models/jalan/'+n+'.glb?v=4',g=>{
   roadVariants[vi]=g.scene;
-  for(const s of segments){
-   const c=g.scene.clone(true);c.visible=false;
-   s.add(c);s.userData.roads[vi]=c;}
  });});
 for(let i=0;i<NSEG;i++){
  const s=makeSegment();
@@ -274,7 +271,10 @@ function loop(now){
   s.position.z+=speed*dt;
   if(s.position.z>SEG)s.position.z-=SEG*NSEG;
   const zone=Math.floor((dist-s.position.z)/1000)%4;
-  s.userData.roads.forEach((r,vi)=>{if(r)r.visible=vi===zone;});
+  if(s.userData.zone!==zone&&roadVariants[zone]){
+   if(s.userData.road)s.remove(s.userData.road);
+   s.userData.road=roadVariants[zone].clone(true);
+   s.add(s.userData.road);s.userData.zone=zone;}
   if(s.userData.shine)s.userData.shine.visible=zone<2;}
  ground.position.z=-500+((t*speed)%SEG);
  flies.material.uniforms.uTime.value=t;
