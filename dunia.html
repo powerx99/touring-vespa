@@ -65,34 +65,40 @@ async function loadWorld(){
   const ca=a.pts[0],cb=b.pts[0];
   return Math.hypot(ca[0],ca[1])-Math.hypot(cb[0],cb[1]);});
  const list=bs.slice(0,1400);
- const pos=[],col=[],idx=[];let base=0;
+ const chunks=new Map();
  const palette=[[0.92,0.87,0.78],[0.85,0.78,0.68],[0.78,0.72,0.66],
   [0.88,0.80,0.70],[0.72,0.70,0.72],[0.90,0.82,0.74]];
  list.forEach((b,bi)=>{
   const pts=b.pts,h=b.h,c=palette[bi%palette.length];
   const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length;
   const cz=pts.reduce((s,p)=>s+p[1],0)/pts.length;
+  const band=Math.floor(cz/150);
+  if(!chunks.has(band))chunks.set(band,{pos:[],col:[],idx:[],base:0,z:band*150+75});
+  const ch=chunks.get(band);
   for(let i=0;i<pts.length-1;i++){
    const [x1,z1]=pts[i],[x2,z2]=pts[i+1];
    const shade=0.72+0.28*Math.abs(Math.sin(Math.atan2(z2-z1,x2-x1)));
    const cc=c.map(v=>v*shade);
-   pos.push(x1,0,z1,x2,0,z2,x2,h,z2,x1,h,z1);
-   for(let k=0;k<4;k++)col.push(...cc);
-   idx.push(base,base+1,base+2,base,base+2,base+3);base+=4;
-   // atap segitiga ke tengah
-   pos.push(x1,h,z1,x2,h,z2,cx,h+0.01,cz);
+   ch.pos.push(x1,0,z1,x2,0,z2,x2,h,z2,x1,h,z1);
+   for(let k=0;k<4;k++)ch.col.push(...cc);
+   ch.idx.push(ch.base,ch.base+1,ch.base+2,ch.base,ch.base+2,ch.base+3);ch.base+=4;
+   ch.pos.push(x1,h,z1,x2,h,z2,cx,h+0.01,cz);
    const rc=c.map(v=>v*0.55);
-   for(let k=0;k<3;k++)col.push(...rc);
-   idx.push(base,base+1,base+2);base+=3;
+   for(let k=0;k<3;k++)ch.col.push(...rc);
+   ch.idx.push(ch.base,ch.base+1,ch.base+2);ch.base+=3;
   }
  });
- const bg=new THREE.BufferGeometry();
- bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
- bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
- bg.setIndex(idx);bg.computeVertexNormals();
- scene.add(new THREE.Mesh(bg,new THREE.MeshLambertMaterial(
-  {vertexColors:true,side:THREE.DoubleSide})));
- document.getElementById('status').textContent=
+ window.__chunks=[];
+ for(const ch of chunks.values()){
+  const bg=new THREE.BufferGeometry();
+  bg.setAttribute('position',new THREE.Float32BufferAttribute(ch.pos,3));
+  bg.setAttribute('color',new THREE.Float32BufferAttribute(ch.col,3));
+  bg.setIndex(ch.idx);bg.computeVertexNormals();
+  const mesh=new THREE.Mesh(bg,new THREE.MeshLambertMaterial(
+   {vertexColors:true,side:THREE.DoubleSide}));
+  mesh.userData.z=ch.z;scene.add(mesh);window.__chunks.push(mesh);
+ }
+document.getElementById('status').textContent=
   d.roads+' jalan + '+list.length+' gedung Yogyakarta. Dunia saja, belum ada kendaraan.';
 }
 loadWorld();
@@ -109,7 +115,7 @@ for(let i=0;i<corridorPts.length-1;i++){
  const l=Math.hypot(corridorPts[i+1][0]-corridorPts[i][0],
   corridorPts[i+1][1]-corridorPts[i][1]);
  corridorSegs.push(l);corridorLen+=l;}
-let last=performance.now();
+let last=performance.now(),frames=0,fpsT=performance.now(),fps=0;
 function loop(now){
  const dt=Math.min(0.05,(now-last)/1000);last=now;t+=dt;
  let d=(t*16)%(corridorLen-80),k=0;
@@ -120,7 +126,13 @@ function loop(now){
  const tx=(x2-x1)/l,tz=(z2-z1)/l;
  camera.position.set(px-tx*34,30,pz-tz*34);
  camera.lookAt(px+tx*70+Math.sin(dragX)*60,4+dragY*50,pz+tz*70);
- renderer.render(scene,camera);requestAnimationFrame(loop);}
+ if(window.__chunks)for(const m of window.__chunks)
+   m.visible=Math.abs(m.userData.z-camera.position.z)<420;
+  frames++;if(now-fpsT>500){fps=Math.round(frames*1000/(now-fpsT));frames=0;fpsT=now;
+   document.getElementById('status').textContent='FPS '+fps+' · potongan gedung aktif '+
+    (window.__chunks?window.__chunks.filter(m=>m.visible).length:0)+'/'+
+    (window.__chunks?window.__chunks.length:0);}
+  renderer.render(scene,camera);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
