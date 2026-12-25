@@ -26,17 +26,160 @@ scene.environmentIntensity=0.1;
 scene.add(new THREE.HemisphereLight(0xb79cff,0x1e3a2e,1.15));
 const moon=new THREE.DirectionalLight(0xd9c8ff,1.8);
 moon.position.set(-120,220,-80);scene.add(moon);
-// Bulan besar + bintang
-const moonBall=new THREE.Mesh(new THREE.SphereGeometry(60,32,24),
- new THREE.MeshBasicMaterial({color:0xf5ead0,fog:false}));
-moonBall.position.set(-260,240,-900);scene.add(moonBall);
-{const n=400,pos=new Float32Array(n*3);
- for(let i=0;i<n;i++){pos[i*3]=(Math.random()-0.5)*2200;
-  pos[i*3+1]=120+Math.random()*700;pos[i*3+2]=-Math.random()*1400+200;}
+// Sky dome: gradasi horizon ke atas + cahaya bulan samar + nebula/bimasakti tipis
+scene.background=new THREE.Color(0x14082b);
+const moonPos=new THREE.Vector3(-320,255,-900);
+const skyUniforms={
+ uTime:{value:0},
+ uMoonDir:{value:moonPos.clone().normalize()}
+};
+const skyDome=new THREE.Mesh(
+ new THREE.SphereGeometry(1800,24,14),
+ new THREE.ShaderMaterial({
+  side:THREE.BackSide,depthWrite:false,fog:false,
+  uniforms:skyUniforms,
+  vertexShader:`varying vec3 vDir;
+   void main(){vDir=normalize(position);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`varying vec3 vDir;uniform float uTime;uniform vec3 uMoonDir;
+   void main(){
+    vec3 d=normalize(vDir);
+    float h=clamp(d.y,0.0,1.0);
+    // Gradasi malam fantasi: horizon menyatu dengan fog (0x3a1e66) + semburat ungu-pink
+    vec3 horCol=vec3(0.227,0.118,0.400);
+    vec3 glowCol=vec3(0.41,0.19,0.50);
+    vec3 midCol=vec3(0.145,0.072,0.295);
+    vec3 zenCol=vec3(0.055,0.026,0.155);
+    vec3 col=mix(horCol,glowCol,smoothstep(0.0,0.08,h));
+    col=mix(col,midCol,smoothstep(0.06,0.34,h));
+    col=mix(col,zenCol,smoothstep(0.32,0.88,h));
+    // Pijar atmosfer lembut di sekitar arah bulan (perkalian murah tanpa pow)
+    float md=max(dot(d,uMoonDir),0.0);
+    float md2=md*md,md3=md2*md,md6=md3*md3;
+    col+=vec3(0.24,0.15,0.32)*md6*0.42;
+    col+=vec3(0.32,0.16,0.34)*md3*(1.0-smoothstep(0.0,0.45,h))*0.28;
+    // Pita bimasakti / nebula samar diagonal (murah: 1 sin, tanpa loop noise)
+    vec3 axis=normalize(vec3(0.36,0.72,-0.59));
+    float band=1.0-smoothstep(0.0,0.32,abs(dot(d,axis)));
+    float w1=0.5+0.5*sin(d.x*7.0+d.z*5.0+d.y*3.5+uTime*0.02);
+    float wisp=band*band*(0.45+0.55*w1)*smoothstep(0.06,0.26,h);
+    vec3 nebA=vec3(0.62,0.30,0.76);
+    vec3 nebB=vec3(0.24,0.50,0.84);
+    vec3 nebCol=mix(nebB,nebA,w1);
+    col+=nebCol*wisp*0.36;
+    // Ujung tipis kabut pink-magenta di dekat horizon
+    float rim=max(0.0,1.0-h*5.5);
+    col+=vec3(0.55,0.26,0.62)*rim*rim*0.14;
+    gl_FragColor=vec4(col,1.0);
+   }`
+ })
+);
+skyDome.renderOrder=-10;
+scene.add(skyDome);
+// Bulan purnama lembut + halo cahaya
+const moonBall=new THREE.Mesh(
+ new THREE.SphereGeometry(52,24,18),
+ new THREE.ShaderMaterial({
+  fog:false,
+  uniforms:{},
+  vertexShader:`varying vec3 vNorm;varying vec3 vPos;
+   void main(){vNorm=normalize(normalMatrix*normal);vPos=normalize(position);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+  fragmentShader:`varying vec3 vNorm;varying vec3 vPos;
+   void main(){
+    float facing=max(vNorm.z,0.0);
+    // Kawah/bayangan maria halus (tanpa tekstur)
+    float m1=sin(vPos.x*4.2+0.6)*cos(vPos.y*3.8-0.4)*sin(vPos.z*3.5+1.1);
+    float m2=sin(vPos.x*8.5-1.2)*cos(vPos.y*7.4+0.8);
+    float maria=smoothstep(0.18,0.72,m1*0.7+m2*0.3)*0.16;
+    vec3 warm=vec3(1.0,0.95,0.84);
+    vec3 cool=vec3(0.87,0.80,0.96);
+    vec3 col=mix(cool,warm,smoothstep(0.05,0.68,facing));
+    col*=1.0-maria;
+    // Tepi purnama lembut bercahaya
+    col+=vec3(0.12,0.09,0.16)*pow(1.0-facing,2.2);
+    gl_FragColor=vec4(col,1.0);
+   }`
+ })
+);
+moonBall.position.copy(moonPos);
+moonBall.renderOrder=-5;
+scene.add(moonBall);
+const moonHaloTex=(()=>{
+ const s=128,c=document.createElement('canvas');c.width=c.height=s;
+ const ctx=c.getContext('2d'),g=ctx.createRadialGradient(s/2,s/2,6,s/2,s/2,s/2);
+ g.addColorStop(0.0,'rgba(255,246,222,0.85)');
+ g.addColorStop(0.22,'rgba(248,225,215,0.52)');
+ g.addColorStop(0.45,'rgba(205,165,255,0.22)');
+ g.addColorStop(0.72,'rgba(165,115,240,0.07)');
+ g.addColorStop(1.0,'rgba(130,85,220,0.0)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,s,s);
+ return new THREE.CanvasTexture(c);
+})();
+const moonHalo=new THREE.Sprite(new THREE.SpriteMaterial({
+ map:moonHaloTex,transparent:true,depthWrite:false,
+ blending:THREE.AdditiveBlending,fog:false
+}));
+moonHalo.position.set(moonPos.x,moonPos.y,moonPos.z-4);
+moonHalo.scale.set(340,340,1);
+moonHalo.renderOrder=-6;
+scene.add(moonHalo);
+// Bintang berkelip halus di kubah langit (1 draw call)
+const stars=(()=>{
+ const n=480,pos=new Float32Array(n*3),col=new Float32Array(n*3),
+       phase=new Float32Array(n),speed=new Float32Array(n),size=new Float32Array(n);
+ const palette=[[1.0,1.0,1.0],[0.86,0.92,1.0],[0.96,0.85,1.0],[1.0,0.93,0.80],[0.78,0.96,1.0]];
+ let s=73;const sr=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+ for(let i=0;i<n;i++){
+  // Sebar merata di belahan langit depan (-Z), sebagian sedikit mengikuti bimasakti
+  const isBand=i>350;
+  let az=(sr()-0.5)*(isBand?1.7:2.5);
+  let el=isBand?0.12+sr()*0.72:0.05+Math.pow(sr(),1.25)*0.95;
+  if(isBand){el=Math.min(0.95,Math.max(0.06,0.34+az*0.32+(sr()-0.5)*0.24));}
+  const r=1650,ce=Math.cos(el);
+  pos[i*3]=Math.sin(az)*ce*r;
+  pos[i*3+1]=Math.sin(el)*r;
+  pos[i*3+2]=-Math.cos(az)*ce*r;
+  const p=palette[Math.floor(sr()*palette.length)];
+  col[i*3]=p[0];col[i*3+1]=p[1];col[i*3+2]=p[2];
+  phase[i]=sr()*Math.PI*2;
+  speed[i]=0.7+sr()*1.8;
+  size[i]=sr()<0.12?(4.8+sr()*3.0):(2.0+sr()*2.6);
+ }
  const g=new THREE.BufferGeometry();
- g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
- scene.add(new THREE.Points(g,new THREE.PointsMaterial(
-  {color:0xffffff,size:2.2,fog:false})));}
+ g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ g.setAttribute('aColor',new THREE.BufferAttribute(col,3));
+ g.setAttribute('aPhase',new THREE.BufferAttribute(phase,1));
+ g.setAttribute('aSpeed',new THREE.BufferAttribute(speed,1));
+ g.setAttribute('aSize',new THREE.BufferAttribute(size,1));
+ const mat=new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,
+  uniforms:{uTime:{value:0}},
+  vertexShader:`
+   attribute vec3 aColor;attribute float aPhase;attribute float aSpeed;attribute float aSize;
+   uniform float uTime;varying vec3 vColor;varying float vTw;
+   void main(){
+    float tw=0.52+0.48*sin(uTime*aSpeed+aPhase);
+    vTw=tw*tw*0.65+0.35;
+    vColor=aColor;
+    gl_PointSize=aSize*(0.78+0.32*vTw);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+   }`,
+  fragmentShader:`
+   varying vec3 vColor;varying float vTw;
+   void main(){
+    float d=length(gl_PointCoord-0.5)*2.0;
+    float a=smoothstep(1.0,0.0,d);
+    a=a*a*vTw;
+    if(a<0.01)discard;
+    gl_FragColor=vec4(vColor,a);
+   }`
+ });
+ const pts=new THREE.Points(g,mat);
+ pts.renderOrder=-9;
+ scene.add(pts);
+ return pts;
+})();
 // Tanah fantasi
 function makeNoiseTexture(base,specks,size=256,count=2600){
  const c=document.createElement('canvas');c.width=c.height=size;
@@ -261,31 +404,174 @@ function makeArch(){
  gem.position.y=21.2;g.add(gem);
  return g;
 }
-// Aurora: pita cahaya bergelombang di langit
-const auroraMat=new THREE.MeshBasicMaterial({color:0x3affc8,transparent:true,
- opacity:0.16,side:THREE.DoubleSide,fog:false,depthWrite:false});
+// Aurora: tirai cahaya lembut bergelombang tanpa tepi tajam (3 draw call)
+const auroraColors=[new THREE.Color(0x3affc8),new THREE.Color(0x7d9bff),new THREE.Color(0xff8ae2)];
 const auroras=[];
 for(let i=0;i<3;i++){
- const geo=new THREE.PlaneGeometry(1600,90+i*40,64,1);
- const posA=geo.attributes.position;
- for(let v=0;v<posA.count;v++)
-  posA.setY(v,posA.getY(v)+Math.sin(posA.getX(v)*0.006+i*2)*36);
- const a=new THREE.Mesh(geo,auroraMat.clone());
- a.material.color.set([0x3affc8,0x7d9bff,0xff8ae2][i]);
- a.position.set(0,330+i*70,-950-i*60);a.rotation.x=0.25;
+ const w=1950+i*110,h=150+i*18;
+ const geo=new THREE.PlaneGeometry(w,h,32,1);
+ const mat=new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  side:THREE.DoubleSide,fog:false,
+  uniforms:{
+   uTime:{value:0},
+   uColor:{value:auroraColors[i]},
+   uPhase:{value:i*2.1},
+   uAlpha:{value:[0.38,0.31,0.26][i]}
+  },
+  vertexShader:`varying vec2 vUv;uniform float uTime;uniform float uPhase;
+   void main(){
+    vUv=uv;
+    vec3 p=position;
+    float wave=sin(p.x*0.0042+uTime*0.22+uPhase)*40.0
+              +sin(p.x*0.0095-uTime*0.16+uPhase*1.7)*16.0;
+    p.y+=wave;
+    p.z+=cos(p.x*0.0036+uTime*0.18+uPhase)*34.0;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
+   }`,
+  fragmentShader:`varying vec2 vUv;uniform float uTime;uniform vec3 uColor;
+   uniform float uPhase;uniform float uAlpha;
+   void main(){
+    // Pudar halus di kiri-kanan & atas-bawah supaya tidak terpotong kotak
+    float edgeX=smoothstep(0.0,0.20,vUv.x)*smoothstep(1.0,0.80,vUv.x);
+    float invY=1.0-vUv.y;
+    float edgeY=smoothstep(0.0,0.18,vUv.y)*invY*invY;
+    // Sinar vertikal lembut bergeser pelan
+    float ray1=0.5+0.5*sin(vUv.x*22.0+uTime*0.42+uPhase);
+    float rays=0.58+0.42*ray1*(0.65+0.35*sin(vUv.x*10.0-uTime*0.24+uPhase*2.1));
+    float breathe=0.84+0.16*sin(uTime*0.32+uPhase);
+    float core=smoothstep(0.55,0.12,vUv.y)*0.38;
+    vec3 col=mix(uColor,vec3(0.95,0.94,1.0),core*0.32);
+    float a=edgeX*edgeY*rays*breathe*uAlpha;
+    if(a<0.006)discard;
+    gl_FragColor=vec4(col,a);
+   }`
+ });
+ const a=new THREE.Mesh(geo,mat);
+ a.position.set(0,248+i*46,-980-i*55);
+ a.rotation.x=0.22;
+ a.renderOrder=-7;
  scene.add(a);auroras.push(a);
 }
-// Awan lembut melayang
-const cloudMat=new THREE.MeshLambertMaterial({color:0xcbb8ff,transparent:true,opacity:0.75});
+// Awan lembut berlapis: tekstur prosedural kecil (160x80), bentuk tak beraturan, cahaya bulan ungu-pink
+function makeCloudTex(seedVal){
+ const w=160,h=80,cv=document.createElement('canvas');
+ cv.width=w;cv.height=h;
+ const ctx=cv.getContext('2d');
+ let s=seedVal;const cr=()=>{s=(s*16807)%2147483647;return s/2147483647;};
+ // Tumpukan puff radial lembut membentuk siluet awan tak beraturan beralas landai
+ const puffs=20+Math.floor(cr()*6);
+ const peakShift=(cr()-0.5)*0.22;
+ for(let i=0;i<puffs;i++){
+  const u=cr();
+  const cx=w*(0.17+u*0.66);
+  const bell=Math.exp(-Math.pow((u-0.5-peakShift)*2.7,2));
+  const cy=h*(0.62-bell*0.24+(cr()-0.5)*0.16);
+  const rx=w*(0.06+bell*0.08+cr()*0.07);
+  const ry=h*(0.14+bell*0.18+cr()*0.11);
+  const al=0.20+cr()*0.22;
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.scale(1,ry/rx);
+  const g=ctx.createRadialGradient(0,0,0,0,0,rx);
+  g.addColorStop(0,`rgba(255,255,255,${al})`);
+  g.addColorStop(0.55,`rgba(255,255,255,${al*0.52})`);
+  g.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=g;
+  ctx.beginPath();ctx.arc(0,0,rx,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+ }
+ // Sedikit helaian tipis di sisi kiri/kanan untuk bentuk tidak beraturan
+ for(let i=0;i<5;i++){
+  const cx=w*(i%2===0?0.12+cr()*0.14:0.74+cr()*0.14);
+  const cy=h*(0.52+cr()*0.18);
+  const rx=w*(0.06+cr()*0.06),ry=h*(0.08+cr()*0.06);
+  ctx.save();ctx.translate(cx,cy);ctx.scale(1,ry/rx);
+  const g=ctx.createRadialGradient(0,0,0,0,0,rx);
+  g.addColorStop(0,'rgba(255,255,255,0.22)');
+  g.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rx,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+ }
+ // Pewarnaan cahaya bulan (atas-kiri) + pecahan tepi halus + fade pinggir ke 0
+ const img=ctx.getImageData(0,0,w,h),d=img.data;
+ const rawA=new Float32Array(w*h);
+ for(let y=0;y<h;y++){
+  for(let x=0;x<w;x++){
+   const nx=(x/w-0.5)*2,ny=(y/h-0.5)*2;
+   const env=Math.max(0,1-Math.pow(nx*nx*0.92+ny*ny*1.02,1.65));
+   const wisp=0.90+0.10*Math.sin(x*0.21+seedVal)*Math.cos(y*0.29-seedVal*0.7);
+   const a=Math.min(1,(d[(y*w+x)*4+3]/255)*env*wisp*1.12);
+   rawA[y*w+x]=a;
+  }
+ }
+ for(let y=0;y<h;y++){
+  for(let x=0;x<w;x++){
+   const idx=y*w+x,a=rawA[idx];
+   if(a<0.004){d[idx*4+3]=0;continue;}
+   // Gradien arah cahaya bulan dari kiri-atas
+   const x1=Math.max(0,x-5),y1=Math.max(0,y-4);
+   const x2=Math.min(w-1,x+5),y2=Math.min(h-1,y+4);
+   const bump=(rawA[y2*w+x2]-rawA[y1*w+x1])*0.85;
+   const topL=Math.max(0,Math.min(1,(1-y/h)*0.72+(1-x/w)*0.22+bump));
+   const edgeRim=Math.max(0,1-a*1.15)*0.42;
+   const lit=Math.max(0,Math.min(1,topL+edgeRim*0.55));
+   // Palet: perut ungu senja -> badan lavender-ungu -> tepi atas pink-lilac kena cahaya bulan
+   const r=86+lit*164;
+   const g=56+lit*146;
+   const b=138+lit*98;
+   d[idx*4]=Math.min(255,r);
+   d[idx*4+1]=Math.min(255,g);
+   d[idx*4+2]=Math.min(255,b);
+   d[idx*4+3]=Math.min(255,Math.round(Math.pow(a,0.86)*242));
+  }
+ }
+ ctx.putImageData(img,0,0);
+ return new THREE.CanvasTexture(cv);
+}
+const cloudTexs=[101,227,353,487,619].map(makeCloudTex);
 const clouds=[];
-for(let i=0;i<8;i++){
- const c=new THREE.Group();
- for(let k=0;k<4;k++){
-  const puff=new THREE.Mesh(new THREE.SphereGeometry(9+Math.random()*10,10,8),cloudMat);
-  puff.position.set(k*13-20,Math.random()*4,Math.random()*8);
-  puff.scale.y=0.42;c.add(puff);}
- c.position.set((Math.random()-0.5)*700,90+Math.random()*90,-Math.random()*900);
- scene.add(c);clouds.push(c);
+let cs=37;const crnd=()=>{cs=(cs*16807)%2147483647;return cs/2147483647;};
+// Lapisan jauh: helaian awan sangat tipis di langit tinggi (6 sprite)
+for(let i=0;i<6;i++){
+ const x=(i/5-0.5)*1080+(crnd()-0.5)*130;
+ const y=188+crnd()*108;
+ const z=-740-crnd()*125;
+ const nearMoon=Math.max(0,1-Math.hypot(x-moonPos.x,y-moonPos.y)/520);
+ const tint=new THREE.Color(0xdcc2ff).lerp(new THREE.Color(0xffd6ec),0.35+nearMoon*0.55);
+ const baseOp=0.14+crnd()*0.13;
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({
+  map:cloudTexs[i%cloudTexs.length],color:tint,transparent:true,
+  opacity:baseOp,depthWrite:false,fog:false
+ }));
+ sp.position.set(x,y,z);
+ sp.scale.set(240+crnd()*125,66+crnd()*30,1);
+ sp.renderOrder=-4;
+ scene.add(sp);
+ clouds.push({sprite:sp,baseOp,wind:3.2+crnd()*2.4,bob:crnd()*Math.PI*2,
+  bobAmp:2.5+crnd()*3,baseY:y,zSpeed:0.06,wrapX:760,wrapZMin:-870,wrapZMax:-720});
+}
+// Lapisan menengah: gumpalan lembut ungu-pink berlapis (10 sprite)
+for(let i=0;i<10;i++){
+ const side=i%2===0?-1:1;
+ const x=side*(90+crnd()*340)+(crnd()-0.5)*90;
+ const y=102+crnd()*92;
+ const z=-260-i*48-crnd()*30;
+ const nearMoon=Math.max(0,1-Math.abs(x-moonPos.x)/760);
+ const tint=new THREE.Color(0xd6beff).lerp(new THREE.Color(0xffd2ea),nearMoon*0.78);
+ const isThin=i%3===1;
+ const baseOp=isThin?(0.24+crnd()*0.10):(0.48+crnd()*0.18);
+ const w=145+crnd()*115,h=58+crnd()*42;
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({
+  map:cloudTexs[(i+2)%cloudTexs.length],color:tint,transparent:true,
+  opacity:baseOp,depthWrite:false,fog:false
+ }));
+ sp.position.set(x,y,z);
+ sp.scale.set(w,h,1);
+ sp.renderOrder=-3;
+ scene.add(sp);
+ clouds.push({sprite:sp,baseOp,wind:5.5+crnd()*4.2,bob:crnd()*Math.PI*2,
+  bobAmp:1.8+crnd()*2.5,baseY:y,zSpeed:0.20,wrapX:680,wrapZMin:-860,wrapZMax:110});
 }
 // Istana jauh di ujung jalan
 const castle=new THREE.Group();
@@ -331,10 +617,25 @@ function loop(now){
   sw.tree.rotation.x=Math.cos(t*0.9+sw.phase*1.7)*0.035*gust;
  }
  flies.material.uniforms.uScroll.value=t*speed;
- auroras.forEach((a,i)=>{a.material.opacity=0.12+0.07*Math.sin(t*0.4+i*2);
-  a.position.x=Math.sin(t*0.07+i)*60;});
- clouds.forEach((c,i)=>{c.position.x+=Math.sin(t*0.1+i)*0.02;
-  c.position.z+=speed*dt*0.25;if(c.position.z>120)c.position.z-=1020;});
+ skyUniforms.uTime.value=t;
+ stars.material.uniforms.uTime.value=t;
+ auroras.forEach((a,i)=>{
+  a.material.uniforms.uTime.value=t;
+  a.position.x=Math.sin(t*0.055+i)*35;
+ });
+ for(const c of clouds){
+  const p=c.sprite.position;
+  p.x+=c.wind*dt;
+  if(p.x>c.wrapX)p.x=-c.wrapX;
+  p.y=c.baseY+Math.sin(t*0.22+c.bob)*c.bobAmp;
+  p.z+=speed*dt*c.zSpeed;
+  if(p.z>c.wrapZMax)p.z=c.wrapZMin;
+  // Pudar halus di tepi kiri/kanan dan saat muncul dari kejauhan supaya tidak lompat
+  const fx=Math.min(1,(c.wrapX-Math.abs(p.x))/140);
+  const fzIn=Math.min(1,(p.z-c.wrapZMin)/90);
+  const fzOut=Math.min(1,(c.wrapZMax-p.z)/70);
+  c.sprite.material.opacity=c.baseOp*Math.max(0,fx*fzIn*fzOut);
+ }
  camera.position.set(Math.sin(t*0.35)*2.2,7.5,16);
  camera.lookAt(0,3.2,-90);
  frames++;if(now-fpsT>500){
