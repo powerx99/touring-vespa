@@ -302,8 +302,9 @@ new GLTFLoader().load('models/pohon-quaternius.glb?v=1',g=>{
   if(i%2===0||!variants.length)continue;
   const src=variants[i%variants.length];
   const tree=src.clone(true);
-  tree.position.set(spot.x-src.position.x*spot.scale*1.8,0,spot.z);
-  tree.scale.setScalar(spot.scale*1.8);
+  const baseScale=src.scale.x||1;
+  tree.scale.setScalar(baseScale*spot.scale*1.8);
+  tree.position.set(spot.x,0,spot.z);
   tree.rotation.y=spot.rot;
   tree.traverse(o=>{if(o.isMesh&&o.material){
    const m=o.material;const t=treeTints[spot.tint];
