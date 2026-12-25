@@ -42,7 +42,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),
  new THREE.MeshLambertMaterial({color:0x2e5d43}));
 ground.rotation.x=-Math.PI/2;ground.position.z=-500;scene.add(ground);
 // Jalan lurus tak berujung: segmen didaur ulang
-const SEG=60,NSEG=10,segments=[];
+const SEG=60,NSEG=10,segments=[],treeSpots=[],swayingTrees=[];
 const roadMat=new THREE.MeshLambertMaterial({color:0x3b3355});
 const edgeMat=new THREE.MeshBasicMaterial({color:0x7df9ff});
 const runeMat=new THREE.MeshBasicMaterial({color:0xffd166});
@@ -59,12 +59,8 @@ function makeSegment(){
   const side=rnd()<0.5?-1:1;
   const x=side*(13+rnd()*46),z=-SEG/2+rnd()*SEG,k=rnd();
   if(k<0.45){
-   const h=6+rnd()*8;
-   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.6,h,7),trunkMat);
-   trunk.position.set(x,h/2,z);g.add(trunk);
-   const crown=new THREE.Mesh(new THREE.SphereGeometry(2.6+rnd()*2.2,10,8),
-    leafMats[Math.floor(rnd()*leafMats.length)]);
-   crown.position.set(x,h+2,z);crown.scale.y=1.25;g.add(crown);
+   treeSpots.push({seg:g,x,z,scale:0.85+rnd()*0.7,rot:rnd()*Math.PI*2,
+    tint:Math.floor(rnd()*4),phase:rnd()*Math.PI*2});
   }else if(k<0.75){
    const h=2.5+rnd()*5;
    const cr=new THREE.Mesh(new THREE.ConeGeometry(0.9+rnd()*0.8,h,6),
@@ -114,6 +110,27 @@ const glassShineMat=new THREE.ShaderMaterial({
    gl_FragColor=vec4(vec3(0.85,0.95,1.0),a);
   }`});
 const glassShineGeo=new THREE.PlaneGeometry(14.6,SEG);
+const treeTints=[[0.48,0.3,0.85],[0.15,0.75,0.6],[0.9,0.35,0.65],[0.3,0.55,0.95]];
+new GLTFLoader().load('models/pohon-fantasi.glb?v=1',g=>{
+ for(const spot of treeSpots){
+  const tree=g.scene.clone(true);
+  tree.traverse(o=>{if(o.isMesh&&o.material){
+   const m=o.material.clone();
+   const cheap=new THREE.MeshLambertMaterial({color:m.color,
+    emissive:m.emissive||new THREE.Color(0),
+    emissiveIntensity:m.emissiveIntensity??1});
+   if(m.name.startsWith('leaf')){
+    const t=treeTints[spot.tint];
+    cheap.color.setRGB(t[0],t[1],t[2]);
+    cheap.emissive.setRGB(t[0]*0.55,t[1]*0.55,t[2]*0.55);}
+   o.material=cheap;}});
+  tree.position.set(spot.x,0,spot.z);
+  tree.scale.setScalar(spot.scale);
+  tree.rotation.y=spot.rot;
+  spot.seg.add(tree);
+  swayingTrees.push({tree,phase:spot.phase,baseRot:spot.rot});
+ }
+});
 const ZONES=['🐠 Jalan Kaca Ikan','🌋 Jalan Kaca Lava','💎 Jalan Kristal','🌈 Jalan Pelangi'];
 const roadVariants=[null,null,null,null];
 const loader=new GLTFLoader();
@@ -285,6 +302,11 @@ function loop(now){
  ground.position.z=-500+((t*speed)%SEG);
  flies.material.uniforms.uTime.value=t;
  glassShineMat.uniforms.uTime.value=t;
+ for(const sw of swayingTrees){
+  const gust=0.6+0.4*Math.sin(t*0.45+sw.phase);
+  sw.tree.rotation.z=Math.sin(t*1.15+sw.phase)*0.028*gust;
+  sw.tree.rotation.x=Math.cos(t*0.9+sw.phase*1.7)*0.02*gust;
+ }
  flies.material.uniforms.uScroll.value=t*speed;
  auroras.forEach((a,i)=>{a.material.opacity=0.12+0.07*Math.sin(t*0.4+i*2);
   a.position.x=Math.sin(t*0.07+i)*60;});
