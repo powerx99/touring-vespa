@@ -19,7 +19,7 @@ scene.background=new THREE.Color(0x8a6a7d);
 scene.fog=new THREE.Fog(0x8a6a7d,300,1100);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,0.1,4000);
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
 renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffd9b0,0x3a3f55,1.05));
 const sun=new THREE.DirectionalLight(0xffb36b,2.0);
@@ -127,7 +127,7 @@ function loop(now){
  camera.position.set(px-tx*34,30,pz-tz*34);
  camera.lookAt(px+tx*70+Math.sin(dragX)*60,4+dragY*50,pz+tz*70);
  if(window.__chunks)for(const m of window.__chunks)
-   m.visible=Math.abs(m.userData.z-camera.position.z)<420;
+   m.visible=Math.abs(m.userData.z-camera.position.z)<300;
   frames++;if(now-fpsT>500){fps=Math.round(frames*1000/(now-fpsT));frames=0;fpsT=now;
    document.getElementById('status').textContent='FPS '+fps+' · potongan gedung aktif '+
     (window.__chunks?window.__chunks.filter(m=>m.visible).length:0)+'/'+
