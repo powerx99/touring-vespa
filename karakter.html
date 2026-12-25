@@ -131,14 +131,14 @@ KARAKTER.forEach((k,i)=>{
  const GLB={om:'models/om-botak.glb?v=5',galak:'models/mbak-galak.glb?v=2'};
  if(GLB[k.jenis]){new GLTFLoader().load(GLB[k.jenis],g=>{
   scene.remove(model);model=g.scene;model.scale.setScalar(.68);
-  const kainBaju=new THREE.TextureLoader().load('textures/kain-baju.jpg');
+  const kainBaju=new THREE.TextureLoader().load(k.jenis==='galak'?'textures/kain-baju-merah.jpg':'textures/kain-baju.jpg');
   const kainCelana=new THREE.TextureLoader().load('textures/kain-celana.jpg');
   for(const t of[kainBaju,kainCelana]){t.wrapS=t.wrapT=THREE.RepeatWrapping;
    t.repeat.set(3,3);t.colorSpace=THREE.SRGBColorSpace;}
   model.traverse(o=>{if(o.isMesh&&o.material){
    const mats=Array.isArray(o.material)?o.material:[o.material];
    for(const m of mats){
-    if(/^Shirt/.test(m.name)){m.map=kainBaju;m.color.set(0xffffff);}
+    if(/^(Shirt|Jacket|LightJacket)/.test(m.name)){m.map=kainBaju;m.color.set(0xffffff);}
     if(/^Pants/.test(m.name)){m.map=kainCelana;m.color.set(0xffffff);}
     m.needsUpdate=true;}}});
   scene.add(model);
