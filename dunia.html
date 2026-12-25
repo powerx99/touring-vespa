@@ -5,11 +5,12 @@
 #hud{position:absolute;z-index:10;left:12px;top:12px;background:rgba(20,10,40,.85);color:#fff;
  border-radius:16px;padding:12px 16px;font-weight:700}
 #hud small{display:block;color:#ffd166;margin-top:3px}</style>
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.186.1/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.186.1/build/three.module.js","three/addons/":"https://unpkg.com/three@0.186.1/examples/jsm/"}}</script>
 </head><body>
 <div id="hud">✨ Dunia Fantasi — Jalan Lurus<small id="status">Memuat…</small></div>
 <script type="module">
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 addEventListener('error',e=>{document.getElementById('status').textContent='Error: '+e.message;});
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x2a1650);
@@ -49,14 +50,6 @@ const crystalMats=[0x7df9ff,0xff8ae2,0xb79cff].map(c=>
 let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
 function makeSegment(){
  const g=new THREE.Group();
- const road=new THREE.Mesh(new THREE.BoxGeometry(16,0.5,SEG),roadMat);
- road.position.y=0.25;g.add(road);
- for(const sx of [-1,1]){
-  const edge=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.18,SEG),edgeMat);
-  edge.position.set(sx*7.6,0.55,0);g.add(edge);}
- for(let i=0;i<4;i++){
-  const rune=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.1,3),runeMat);
-  rune.position.set(0,0.55,-SEG/2+8+i*15);g.add(rune);}
  // pohon fantasi + kristal + jamur bercahaya di sisi jalan
  for(let i=0;i<7;i++){
   const side=rnd()<0.5?-1:1;
@@ -100,10 +93,20 @@ function makeSegment(){
  }
  return g;
 }
+const ZONES=['🐠 Jalan Kaca Ikan','🌋 Jalan Kaca Lava','💎 Jalan Kristal','🌈 Jalan Pelangi'];
+const roadVariants=[null,null,null,null];
+const loader=new GLTFLoader();
+['jalan-kaca-ikan','jalan-kaca-lava','jalan-kristal','jalan-pelangi'].forEach((n,vi)=>{
+ loader.load('models/jalan/'+n+'.glb?v=1',g=>{
+  roadVariants[vi]=g.scene;
+  for(const s of segments){
+   const c=g.scene.clone(true);c.visible=false;
+   s.add(c);s.userData.roads[vi]=c;}
+ });});
 for(let i=0;i<NSEG;i++){
  const s=makeSegment();
  if(i%4===2){const a=makeArch();a.position.z=-SEG/2;s.add(a);}
- s.position.z=-i*SEG;scene.add(s);segments.push(s);}
+ s.userData.roads=[null,null,null,null];s.position.z=-i*SEG;scene.add(s);segments.push(s);}
 // Gunung jauh
 for(let i=0;i<10;i++){
  const side=i%2?-1:1;
@@ -238,13 +241,16 @@ const castle=new THREE.Group();
   castle.add(win);}
  castle.position.set(0,0,-880);scene.add(castle);}
 
-let t=0,last=performance.now(),frames=0,fpsT=performance.now();
+let t=0,last=performance.now(),frames=0,fpsT=performance.now(),dist=0,boost=1;
+addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')boost=boost===1?10:1;});
 function loop(now){
  const dt=Math.min(0.05,(now-last)/1000);last=now;t+=dt;
- const speed=17;
+ const speed=17*boost;dist+=speed*dt;
  for(const s of segments){
   s.position.z+=speed*dt;
-  if(s.position.z>SEG)s.position.z-=SEG*NSEG;}
+  if(s.position.z>SEG)s.position.z-=SEG*NSEG;
+  const zone=Math.floor((dist-s.position.z)/1000)%4;
+  s.userData.roads.forEach((r,vi)=>{if(r)r.visible=vi===zone;});}
  ground.position.z=-500+((t*speed)%SEG);
  flies.material.uniforms.uTime.value=t;
  flies.material.uniforms.uScroll.value=t*speed;
@@ -256,7 +262,7 @@ function loop(now){
  camera.lookAt(0,3.2,-90);
  frames++;if(now-fpsT>500){
   document.getElementById('status').textContent=
-   'FPS '+Math.round(frames*1000/(now-fpsT))+' · jalan lurus tanpa ujung';
+   'FPS '+Math.round(frames*1000/(now-fpsT))+' · '+(dist/1000).toFixed(2)+' km · '+ZONES[Math.floor(dist/1000)%4]+(boost>1?' · ⏩x10':'');
   frames=0;fpsT=now;}
  renderer.render(scene,camera);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
