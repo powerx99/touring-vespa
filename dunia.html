@@ -313,11 +313,11 @@ new GLTFLoader().load('models/pohon-quaternius.glb?v=1',g=>{
     cheap.color.setRGB(Math.min(1,t[0]*1.6),Math.min(1,t[1]*1.6),Math.min(1,t[2]*1.6));
     cheap.emissive.setRGB(t[0]*0.8,t[1]*0.8,t[2]*0.8);cheap.emissiveIntensity=0.85;}
    else{cheap.map=barkTex;cheap.emissiveMap=barkTex;cheap.color.set(0xffffff);
-    cheap.emissive.set(0x554477);cheap.emissiveIntensity=0.9;}
+    cheap.emissive.set(0x8a6a55);cheap.emissiveIntensity=1.1;}
    o.material=cheap;}});
   spot.seg.add(tree);
   swayingTrees.push({tree,phase:spot.phase,baseRot:spot.rot});}});
-new GLTFLoader().load('models/gerbang-arch.glb?v=2',g=>{
+new GLTFLoader().load('models/gerbang-arch.glb?v=3',g=>{
  for(const spot of gateSpots){
   const gate=g.scene.clone(true);
   gate.traverse(o=>{if(/left|right/i.test(o.name))o.visible=false;
