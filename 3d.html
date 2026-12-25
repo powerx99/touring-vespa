@@ -26,7 +26,7 @@ renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domE
 scene.add(new THREE.HemisphereLight(0xcfe8ff,0x4a5a3a,1.15));
 const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(200,320,120);scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),
- new THREE.MeshLambertMaterial({color:0x7fae5c}));
+ new THREE.MeshLambertMaterial({color:0x9aa48e}));
 ground.rotation.x=-Math.PI/2;scene.add(ground);
 const toXZ=(lat,lon)=>[(lon-CENTER.lon)*110320*Math.cos(CENTER.lat*Math.PI/180),
                        -(lat-CENTER.lat)*110540];
@@ -44,7 +44,7 @@ const rider=new THREE.Mesh(new THREE.CapsuleGeometry(0.26,0.6,4,10),
  new THREE.MeshLambertMaterial({color:0xff5a36}));rider.position.set(0,1.25,-0.1);vespa.add(rider);
 const helmet=new THREE.Mesh(new THREE.SphereGeometry(0.27,18,14),
  new THREE.MeshLambertMaterial({color:0xffd166}));helmet.position.set(0,1.85,-0.05);vespa.add(helmet);
-vespa.position.set(0,0,60);scene.add(vespa);
+vespa.scale.setScalar(1.7);vespa.position.set(0,0,60);scene.add(vespa);
 // Monas sebagai penanda tengah
 const monas=new THREE.Group();
 const tower=new THREE.Mesh(new THREE.CylinderGeometry(3,5,110,8),
@@ -52,6 +52,11 @@ const tower=new THREE.Mesh(new THREE.CylinderGeometry(3,5,110,8),
 const flame=new THREE.Mesh(new THREE.ConeGeometry(3.4,12,8),
  new THREE.MeshLambertMaterial({color:0xffc233}));flame.position.y=116;monas.add(flame);
 scene.add(monas);
+const winCanvas=document.createElement('canvas');winCanvas.width=64;winCanvas.height=64;
+{const c=winCanvas.getContext('2d');c.fillStyle='#ffffff';c.fillRect(0,0,64,64);
+ c.fillStyle='#5a6b7d';for(let y=6;y<60;y+=14)for(let x=6;x<60;x+=14)c.fillRect(x,y,8,9);}
+const winTex=new THREE.CanvasTexture(winCanvas);
+winTex.wrapS=winTex.wrapT=THREE.RepeatWrapping;winTex.repeat.set(0.14,0.14);
 async function loadCity(){
  const q=`[out:json][timeout:30];(way["building"](around:700,${CENTER.lat},${CENTER.lon});
   way["highway"](around:700,${CENTER.lat},${CENTER.lon}););out geom;`;
@@ -74,11 +79,20 @@ async function loadCity(){
    const geo=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false});
    const shade=0.72+((el.id*13)%10)/38;
    const mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial(
-     {color:new THREE.Color(shade,shade*0.94,shade*0.86)}));
+     {color:new THREE.Color(shade,shade*0.94,shade*0.86),map:winTex}));
    mesh.rotation.x=-Math.PI/2;scene.add(mesh);buildings++;
   }else if(el.tags&&el.tags.highway){
-   const v=pts.map(([x,z])=>new THREE.Vector3(x,0.06,z));
-   scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),roadMat));roads++;
+   const wdt={motorway:14,trunk:12,primary:11,secondary:9,tertiary:8,residential:6,service:4,footway:2,path:2}[el.tags.highway]||5;
+   const posArr=[],idxArr=[];
+   pts.forEach(([x,z],i)=>{
+    const [nx,nz]=pts[Math.min(i+1,pts.length-1)],[px,pz]=pts[Math.max(i-1,0)];
+    let dx=nx-px,dz=nz-pz;const len=Math.hypot(dx,dz)||1;dx/=len;dz/=len;
+    posArr.push(x-dz*wdt/2,0.05,z+dx*wdt/2,x+dz*wdt/2,0.05,z-dx*wdt/2);
+    if(i>0){const a=(i-1)*2;idxArr.push(a,a+1,a+2,a+1,a+3,a+2);}});
+   const g=new THREE.BufferGeometry();
+   g.setAttribute('position',new THREE.Float32BufferAttribute(posArr,3));
+   g.setIndex(idxArr);g.computeVertexNormals();
+   scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x3c4148})));roads++;
   }}
  document.getElementById('status').textContent=
   buildings+' gedung + '+roads+' jalan asli. Gas pakai WASD / tombol panah!';
@@ -102,9 +116,9 @@ function loop(now){
  vespa.position.x+=Math.sin(heading)*speed*dt;
  vespa.position.z+=Math.cos(heading)*speed*dt;
  vespa.rotation.y=heading;
- const camX=vespa.position.x-Math.sin(heading)*15;
- const camZ=vespa.position.z-Math.cos(heading)*15;
- camera.position.lerp(new THREE.Vector3(camX,8,camZ),0.08);
+ const camX=vespa.position.x-Math.sin(heading)*11;
+ const camZ=vespa.position.z-Math.cos(heading)*11;
+ camera.position.lerp(new THREE.Vector3(camX,5.2,camZ),0.1);
  camera.lookAt(vespa.position.x,2,vespa.position.z);
  renderer.render(scene,camera);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
