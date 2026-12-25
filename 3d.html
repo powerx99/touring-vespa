@@ -147,8 +147,9 @@ function makeCar(color){
 fetch('traffic.json?v=1').then(r=>r.json()).then(paths=>{
  const colors=[0xd8dde2,0x22262b,0xb03030,0x2a5fa8,0xe08a2e,0x3f9e63,0xf2c230];
  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
- for(let i=0;i<42;i++){
-  const pts=paths[Math.floor(rnd()*paths.length)];
+ for(let i=0;i<80;i++){
+  const near=paths.filter(pp=>pp.some(q=>Math.hypot(q[0],q[1])<260));
+  const pts=(i<55&&near.length?near:paths)[Math.floor(rnd()*(i<55&&near.length?near.length:paths.length))];
   const segs=[];let total=0;
   for(let k=0;k<pts.length-1;k++){
    const l=Math.hypot(pts[k+1][0]-pts[k][0],pts[k+1][1]-pts[k][1]);
@@ -156,7 +157,7 @@ fetch('traffic.json?v=1').then(r=>r.json()).then(paths=>{
   const car=makeCar(colors[i%colors.length]);
   scene.add(car);
   cars.push({car,pts,segs,total,d:rnd()*total,
-   speed:(5+rnd()*6)*(rnd()<0.5?1:-1),lane:rnd()<0.5?-2.6:2.6});
+   speed:(6+rnd()*7)*(rnd()<0.5?1:-1),lane:rnd()<0.5?-2.6:2.6});
  }
  hud.textContent='Peta 2.5D + jalan 3D + lalu lintas sekitar Monas. Gas!';
 });
