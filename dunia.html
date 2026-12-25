@@ -271,7 +271,7 @@ roadDetailTex.repeat.set(3,12);
 const roadDetailMat=new THREE.MeshBasicMaterial({map:roadDetailTex,
  transparent:true,opacity:0.16,depthWrite:false});
 const barkTex=new THREE.TextureLoader().load('textures/kulit-pohon.jpg?v=1');
-barkTex.wrapS=barkTex.wrapT=THREE.RepeatWrapping;barkTex.repeat.set(2,3);
+barkTex.wrapS=barkTex.wrapT=THREE.RepeatWrapping;barkTex.repeat.set(6,10);
 barkTex.colorSpace=THREE.SRGBColorSpace;
 const treeTints=[[0.48,0.3,0.85],[0.15,0.75,0.6],[0.9,0.35,0.65],[0.3,0.55,0.95]];
 new GLTFLoader().load('models/pohon-fantasi.glb?v=3',g=>{
@@ -587,7 +587,7 @@ const castle=new THREE.Group();
 {const wallTex=new THREE.TextureLoader().load('textures/istana.jpg?v=1');
  wallTex.wrapS=wallTex.wrapT=THREE.RepeatWrapping;wallTex.repeat.set(3,3);
  wallTex.colorSpace=THREE.SRGBColorSpace;
- const wall=new THREE.MeshBasicMaterial({map:wallTex,color:0xcfc0f5});
+ const wall=new THREE.MeshBasicMaterial({map:wallTex,color:0xcfc0f5,fog:false});
  const roof=new THREE.MeshLambertMaterial({color:0x2fae8f});
  const keep=new THREE.Mesh(new THREE.BoxGeometry(46,74,30),wall);
  keep.position.y=37;castle.add(keep);
