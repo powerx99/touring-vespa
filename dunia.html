@@ -645,7 +645,7 @@ function loop(now){
   document.getElementById('status').textContent=
    'FPS '+Math.round(frames*1000/(now-fpsT))+' · '+(dist/1000).toFixed(2)+' km · '+ZONES[Math.floor(dist/1000)%4]+(boost>1?' · ⏩x10':'');
   frames=0;fpsT=now;}
- const mood=MOODS[Math.floor(dist/1000)%4];
+ const mood=MOODS[Math.abs(Math.floor(dist/1000))%4]||MOODS[0];
  scene.fog.color.lerp(mood.fog,0.02);
  hemi.color.lerp(mood.hemi,0.02);
  moon.color.lerp(mood.moon,0.02);
