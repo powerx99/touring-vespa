@@ -25,9 +25,10 @@ canvas{width:100%;aspect-ratio:1;display:block}
 <h1>✨ PILIH KARAKTERMU</h1><div class="sub">Empat pengelana biasa saja, tapi jangan diremehkan. Ketuk satu, lalu mulai perjalanan.</div>
 <div class="grid" id="grid"></div>
 <button id="mulai" disabled>Mulai Perjalanan</button>
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.186.1/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.186.1/build/three.module.js","three/addons/":"https://unpkg.com/three@0.186.1/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const KARAKTER=[
  {nama:'Om Botak',peran:'Kepala licin, hati baik. Helm cuma formalitas',warna:0x3a7bd5,aksen:0xf2c49b,jenis:'om',
   stat:{Kecepatan:65,Kendali:80,Keberuntungan:70}},
@@ -126,7 +127,10 @@ KARAKTER.forEach((k,i)=>{
  const scene=new THREE.Scene();
  scene.add(new THREE.HemisphereLight(0xd9c8ff,0x2a1650,1.6));
  const sun=new THREE.DirectionalLight(0xffc9a3,1.4);sun.position.set(3,6,5);scene.add(sun);
- const model=buatKarakter(k);scene.add(model);
+ let model=buatKarakter(k);scene.add(model);
+ if(k.jenis==='om'){new GLTFLoader().load('models/om-botak.glb?v=1',g=>{
+  scene.remove(model);model=g.scene;model.scale.setScalar(.92);scene.add(model);
+  const r=renderers.find(x=>x.scene===scene);if(r)r.model=model;});}
  const cam=new THREE.PerspectiveCamera(38,1,.1,50);cam.position.set(0,2.1,7.2);cam.lookAt(0,1.9,0);
  renderers.push({renderer,scene,cam,model,phase:i*1.7});
 });
