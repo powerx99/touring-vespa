@@ -20,7 +20,7 @@ const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,3000);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(1);
 renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xb79cff,0x1e3a2e,1.15));
+const hemi=new THREE.HemisphereLight(0xb79cff,0x1e3a2e,1.15);scene.add(hemi);
 const moon=new THREE.DirectionalLight(0xd9c8ff,1.8);
 moon.position.set(-120,220,-80);scene.add(moon);
 // Sky dome: gradasi horizon ke atas + cahaya bulan samar + nebula/bimasakti tipis
@@ -290,6 +290,11 @@ new GLTFLoader().load('models/pohon-fantasi.glb?v=3',g=>{
   swayingTrees.push({tree,phase:spot.phase,baseRot:spot.rot});
  }
 });
+const MOODS=[
+ {fog:new THREE.Color(0x3a1e66),hemi:new THREE.Color(0xb79cff),moon:new THREE.Color(0xd9c8ff)},
+ {fog:new THREE.Color(0x4a1e2e),hemi:new THREE.Color(0xffb37a),moon:new THREE.Color(0xffc9a3)},
+ {fog:new THREE.Color(0x1e2e5e),hemi:new THREE.Color(0x9fd4ff),moon:new THREE.Color(0xcfe8ff)},
+ {fog:new THREE.Color(0x461e5e),hemi:new THREE.Color(0xff9fe2),moon:new THREE.Color(0xffd1f2)}];
 const ZONES=['🐠 Jalan Kaca Ikan','🌋 Jalan Kaca Lava','💎 Jalan Kristal','🌈 Jalan Pelangi'];
 const roadVariants=[null,null,null,null];
 const loader=new GLTFLoader();
@@ -640,6 +645,10 @@ function loop(now){
   document.getElementById('status').textContent=
    'FPS '+Math.round(frames*1000/(now-fpsT))+' · '+(dist/1000).toFixed(2)+' km · '+ZONES[Math.floor(dist/1000)%4]+(boost>1?' · ⏩x10':'');
   frames=0;fpsT=now;}
+ const mood=MOODS[Math.floor(dist/1000)%4];
+ scene.fog.color.lerp(mood.fog,0.02);
+ hemi.color.lerp(mood.hemi,0.02);
+ moon.color.lerp(mood.moon,0.02);
  renderer.render(scene,camera);requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
