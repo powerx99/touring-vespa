@@ -10,6 +10,7 @@
 <div id="hud">✨ Dunia Fantasi — Jalan Lurus<small id="status">Memuat…</small></div>
 <script type="module">
 import * as THREE from 'three';
+addEventListener('error',e=>{document.getElementById('status').textContent='Error: '+e.message;});
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x2a1650);
 scene.fog=new THREE.Fog(0x3a1e66,120,620);
