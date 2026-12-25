@@ -58,21 +58,33 @@ async function loadMapTexture(){
 loadMapTexture();
 const toXZ=(lat,lon)=>[(lon-CENTER.lon)*110320*Math.cos(CENTER.lat*Math.PI/180),
                        -(lat-CENTER.lat)*110540];
-// Vespa sederhana: badan, roda, stang, pengendara
+// Vespa: bodi lekuk, tameng depan, stang, roda, jok, pengendara
 const vespa=new THREE.Group();
-const bodyMat=new THREE.MeshLambertMaterial({color:0x2e8b8b});
-const body=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.6,2.0),bodyMat);body.position.y=0.55;vespa.add(body);
-const shield=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.9,0.18),bodyMat);
-shield.position.set(0,0.95,0.75);shield.rotation.x=-0.25;vespa.add(shield);
-const wheelGeo=new THREE.CylinderGeometry(0.32,0.32,0.16,20);
-const wheelMat=new THREE.MeshLambertMaterial({color:0x1a1a1a});
-for(const z of [0.78,-0.78]){const w=new THREE.Mesh(wheelGeo,wheelMat);
- w.rotation.z=Math.PI/2;w.position.set(0,0.32,z);vespa.add(w);}
-const rider=new THREE.Mesh(new THREE.CapsuleGeometry(0.21,0.5,4,10),
- new THREE.MeshLambertMaterial({color:0xff5a36}));rider.position.set(0,1.25,-0.1);vespa.add(rider);
-const helmet=new THREE.Mesh(new THREE.SphereGeometry(0.27,18,14),
- new THREE.MeshLambertMaterial({color:0xffd166}));helmet.position.set(0,1.85,-0.05);vespa.add(helmet);
-vespa.scale.setScalar(1.35);vespa.position.set(0,0,60);scene.add(vespa);
+const bodyMat=new THREE.MeshLambertMaterial({color:0x1f9e8f});
+const darkMat=new THREE.MeshLambertMaterial({color:0x22262b});
+const chromeMat=new THREE.MeshLambertMaterial({color:0xc9d4dd});
+function part(geo,mat,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);
+ m.position.set(x,y,z);m.rotation.set(rx,ry,rz);vespa.add(m);return m;}
+part(new THREE.SphereGeometry(0.34,20,14),bodyMat,0,0.62,-0.55).scale.set(1,0.95,1.7); // bokong
+part(new THREE.BoxGeometry(0.5,0.18,0.9),darkMat,0,0.92,-0.35);                        // jok
+part(new THREE.CylinderGeometry(0.16,0.3,0.85,14),bodyMat,0,0.62,0.35,0.5);             // leher
+part(new THREE.SphereGeometry(0.42,20,14),bodyMat,0,0.95,0.72).scale.set(1.05,1.25,0.45); // tameng
+part(new THREE.CylinderGeometry(0.035,0.035,0.78,10),chromeMat,0,1.42,0.62,0,0,Math.PI/2); // stang
+part(new THREE.SphereGeometry(0.11,14,10),chromeMat,0,1.18,0.92);                      // lampu
+part(new THREE.BoxGeometry(0.44,0.08,0.7),darkMat,0,0.34,0.05);                         // dek kaki
+const wheelGeo=new THREE.CylinderGeometry(0.34,0.34,0.17,24);
+const hubGeo=new THREE.CylinderGeometry(0.15,0.15,0.19,16);
+for(const z of [0.82,-0.82]){
+ part(wheelGeo,darkMat,0,0.34,z,0,0,Math.PI/2);
+ part(hubGeo,chromeMat,0,0.34,z,0,0,Math.PI/2);}
+part(new THREE.CapsuleGeometry(0.21,0.5,4,12),
+ new THREE.MeshLambertMaterial({color:0xff5a36}),0,1.45,-0.25,0.18);                    // pengendara
+part(new THREE.SphereGeometry(0.26,18,14),
+ new THREE.MeshLambertMaterial({color:0xffd166}),0,2.02,-0.12);                         // helm
+for(const sx of [-1,1])
+ part(new THREE.CapsuleGeometry(0.075,0.42,4,8),
+  new THREE.MeshLambertMaterial({color:0xff5a36}),sx*0.3,1.32,0.25,1.05,0,sx*0.35);     // lengan
+vespa.scale.setScalar(1.35);vespa.position.set(0,0.85,60);scene.add(vespa);
 // Monas sebagai penanda tengah
 const monas=new THREE.Group();
 const tower=new THREE.Mesh(new THREE.CylinderGeometry(3,5,110,8),
@@ -91,7 +103,7 @@ winTex.wrapS=winTex.wrapT=THREE.RepeatWrapping;winTex.repeat.set(0.14,0.14);
 // Model 3D jalan: geometri sudah dihitung, dimuat dari file lokal (cepat)
 async function loadRoads3D(){
  try{
-  const d=await (await fetch('roads.json?v=5')).json();
+  const d=await (await fetch('roads.json?v=6')).json();
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(d.pos,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(d.col,3));
