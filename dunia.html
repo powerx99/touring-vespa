@@ -118,7 +118,7 @@ const ZONES=['🐠 Jalan Kaca Ikan','🌋 Jalan Kaca Lava','💎 Jalan Kristal',
 const roadVariants=[null,null,null,null];
 const loader=new GLTFLoader();
 ['jalan-kaca-ikan','jalan-kaca-lava','jalan-kristal','jalan-pelangi'].forEach((n,vi)=>{
- loader.load('models/jalan/'+n+'.glb?v=3',g=>{
+ loader.load('models/jalan/'+n+'.glb?v=4',g=>{
   roadVariants[vi]=g.scene;
   for(const s of segments){
    const c=g.scene.clone(true);c.visible=false;
