@@ -6,3 +6,5 @@
 - `models/pohon-quaternius.glb` — "Trees" oleh Quaternius, Public Domain (CC0), dari Poly Pizza https://poly.pizza/m/etFGNvsiFv (diunduh 2026-12-25; 3 varian diambil, poly dikurangi, tekstur dilepas, warna fantasi dari game).
 
 - `models/gerbang-arch.glb` — "Arch Gate" oleh Kay Lousberg, Public Domain (CC0), dari Poly Pizza https://poly.pizza/m/fdpw2itXb8 (diunduh 2026-12-25, dipilih kanzo).
+
+- `models/om-botak.glb` — dasar "Man" oleh Quaternius, Public Domain (CC0), Poly Pizza https://poly.pizza/m/HMnuH5geEG (dimodif Blender: botak, perut, kumis, kacamata).
