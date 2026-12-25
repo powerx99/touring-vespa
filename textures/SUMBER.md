@@ -1,3 +1,4 @@
 - rumput.jpg: "Leafy Grass" dari Poly Haven (CC0), 512px hasil kompres.
 - istana.jpg: "Byzantine Stone Wall" Poly Haven (CC0), 512px.
 - kulit-pohon.jpg: "Bark Brown 02" Poly Haven (CC0), 512px.
+- daun.jpg: "Forest Leaves 02" Poly Haven (CC0), 512px.

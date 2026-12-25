@@ -273,6 +273,9 @@ const roadDetailMat=new THREE.MeshBasicMaterial({map:roadDetailTex,
 const barkTex=new THREE.TextureLoader().load('textures/kulit-pohon.jpg?v=2');
 barkTex.wrapS=barkTex.wrapT=THREE.RepeatWrapping;barkTex.repeat.set(6,10);
 barkTex.colorSpace=THREE.SRGBColorSpace;
+const leafTex=new THREE.TextureLoader().load('textures/daun.jpg?v=1');
+leafTex.wrapS=leafTex.wrapT=THREE.RepeatWrapping;leafTex.repeat.set(4,4);
+leafTex.colorSpace=THREE.SRGBColorSpace;
 const treeTints=[[0.48,0.3,0.85],[0.15,0.75,0.6],[0.9,0.35,0.65],[0.3,0.55,0.95]];
 new GLTFLoader().load('models/pohon-fantasi.glb?v=3',g=>{
  for(const spot of treeSpots){
@@ -286,8 +289,10 @@ new GLTFLoader().load('models/pohon-fantasi.glb?v=3',g=>{
     cheap.map=barkTex;cheap.color.set(0xffffff);cheap.emissive.set(0x554477);cheap.emissiveMap=barkTex;cheap.emissiveIntensity=0.9;}
    if(m.name.startsWith('leaf')){
     const t=treeTints[spot.tint];
-    cheap.color.setRGB(t[0],t[1],t[2]);
-    cheap.emissive.setRGB(t[0]*0.55,t[1]*0.55,t[2]*0.55);}
+    cheap.map=leafTex;cheap.emissiveMap=leafTex;
+    cheap.color.setRGB(Math.min(1,t[0]*1.6),Math.min(1,t[1]*1.6),Math.min(1,t[2]*1.6));
+    cheap.emissive.setRGB(t[0]*0.8,t[1]*0.8,t[2]*0.8);
+    cheap.emissiveIntensity=0.85;}
    o.material=cheap;}});
   tree.position.set(spot.x,0,spot.z);
   tree.scale.setScalar(spot.scale);
