@@ -9,7 +9,6 @@
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.186.1/build/three.module.js"}}</script>
 </head><body>
 <div id="hud">🌆 Dunia Jalan — Yogyakarta<small id="status">Memuat dunia…</small></div>
-<div id="debug" style="position:absolute;z-index:10;right:12px;top:12px;background:rgba(10,14,20,.88);color:#ffd166;border-radius:12px;padding:8px 12px;font-weight:700">debug</div>
 <div id="credit">Peta © OpenStreetMap contributors (ODbL)</div>
 <script type="module">
 import * as THREE from 'three';
@@ -104,20 +103,25 @@ addEventListener('pointerup',()=>down=false);
 addEventListener('pointermove',e=>{if(!down)return;
  dragX+=(e.clientX-lx)*0.005;dragY=Math.max(-0.4,Math.min(0.5,dragY+(e.clientY-ly)*0.003));
  lx=e.clientX;ly=e.clientY;});
-const corridor=new THREE.CatmullRomCurve3([
- new THREE.Vector3(40,0,-306),new THREE.Vector3(24,0,-180),
- new THREE.Vector3(10,0,-62),new THREE.Vector3(-14,0,120),
- new THREE.Vector3(-45,0,383),new THREE.Vector3(-88,0,640)]);
-const corridorLen=corridor.getLength();
+const corridorPts=[[40,-306],[24,-180],[10,-62],[-14,120],[-45,383],[-88,640]];
+const corridorSegs=[];let corridorLen=0;
+for(let i=0;i<corridorPts.length-1;i++){
+ const l=Math.hypot(corridorPts[i+1][0]-corridorPts[i][0],
+  corridorPts[i+1][1]-corridorPts[i][1]);
+ corridorSegs.push(l);corridorLen+=l;}
 let last=performance.now();
 function loop(now){
  const dt=Math.min(0.05,(now-last)/1000);last=now;t+=dt;
- const u=((t*16)%(corridorLen-80))/corridorLen;
- const pt=corridor.getPointAt(u),tan=corridor.getTangentAt(u);
- camera.position.set(pt.x-tan.x*34,30,pt.z-tan.z*34);
- camera.lookAt(pt.x+tan.x*70+Math.sin(dragX)*60,4+dragY*50,pt.z+tan.z*70);
- document.getElementById('debug').textContent='Kamera '+camera.position.x.toFixed(0)+','+camera.position.y.toFixed(0)+','+camera.position.z.toFixed(0)+' t='+t.toFixed(1);
+ let d=(t*16)%(corridorLen-80),k=0;
+ while(k<corridorSegs.length-1&&d>corridorSegs[k]){d-=corridorSegs[k];k++;}
+ const [x1,z1]=corridorPts[k],[x2,z2]=corridorPts[k+1];
+ const l=corridorSegs[k]||1,f=d/l;
+ const px=x1+(x2-x1)*f,pz=z1+(z2-z1)*f;
+ const tx=(x2-x1)/l,tz=(z2-z1)/l;
+ camera.position.set(px-tx*34,30,pz-tz*34);
+ camera.lookAt(px+tx*70+Math.sin(dragX)*60,4+dragY*50,pz+tz*70);
  renderer.render(scene,camera);requestAnimationFrame(loop);}
+requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
