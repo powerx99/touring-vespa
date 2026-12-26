@@ -18,3 +18,6 @@
 
 - `models/kakek-racing.glb` — dasar "Man" Quaternius CC0, dimodif Blender.
 - `textures/kain-baju-teal.jpg` — Cotton Jersey Poly Haven CC0, diwarnai teal.
+
+- `models/nenek-mabuk.glb` — dasar "Woman" Quaternius CC0, dimodif Blender.
+- `textures/kain-baju-ungu.jpg` — Cotton Jersey Poly Haven CC0, diwarnai ungu.
