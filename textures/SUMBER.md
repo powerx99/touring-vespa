@@ -15,3 +15,6 @@
 - `models/mbak-galak.glb` — dasar "Woman" oleh Quaternius, Public Domain (CC0), Poly Pizza https://poly.pizza/m/AQsd9ngvKU (dimodif Blender).
 
 - `textures/kain-baju-merah.jpg` — Cotton Jersey Poly Haven CC0, diwarnai merah (Mbak Galak).
+
+- `models/kakek-racing.glb` — dasar "Man" Quaternius CC0, dimodif Blender.
+- `textures/kain-baju-teal.jpg` — Cotton Jersey Poly Haven CC0, diwarnai teal.
