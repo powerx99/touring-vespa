@@ -21,3 +21,4 @@
 
 - `models/nenek-mabuk.glb` — dasar "Woman" Quaternius CC0, dimodif Blender.
 - `textures/kain-baju-ungu.jpg` — Cotton Jersey Poly Haven CC0, diwarnai ungu.
+- `models/motor-download.glb` — Cartoony Purple Motorcycle AliceCassie CC0 https://poly.pizza/m/j20srJUjpB
