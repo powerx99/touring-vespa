@@ -1,0 +1,79 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kakek Naik Vespa</title>
+<style>body{margin:0;overflow:hidden;background:#1a0f33}canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;color:#fff;font:600 15px system-ui;text-shadow:0 1px 4px #000}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.186.1/build/three.module.js","three/addons/":"https://unpkg.com/three@0.186.1/examples/jsm/"}}</script>
+</head><body><div id="hud">🏍️ Kakek Racing naik Vespa</div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(1);renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x1a0f33);
+scene.fog=new THREE.Fog(0x1a0f33,18,55);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.1,200);
+camera.position.set(4.2,2.2,5.2);camera.lookAt(0,1,0);
+scene.add(new THREE.HemisphereLight(0xcfd8ff,0x2a1a4a,1.15));
+const sun=new THREE.DirectionalLight(0xffe0b3,2.2);sun.position.set(5,8,3);scene.add(sun);
+// jalan bergerak
+const roadTexC=document.createElement('canvas');roadTexC.width=128;roadTexC.height=128;
+const g=roadTexC.getContext('2d');g.fillStyle='#2b2440';g.fillRect(0,0,128,128);
+g.fillStyle='#ffd76a';g.fillRect(60,8,8,52);
+const roadTex=new THREE.CanvasTexture(roadTexC);
+roadTex.wrapS=roadTex.wrapT=THREE.RepeatWrapping;roadTex.repeat.set(1,14);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(5,70),
+ new THREE.MeshLambertMaterial({map:roadTex}));
+road.rotation.x=-Math.PI/2;road.position.z=-24;scene.add(road);
+const grass=new THREE.Mesh(new THREE.PlaneGeometry(90,90),
+ new THREE.MeshLambertMaterial({color:0x1e4d3a}));
+grass.rotation.x=-Math.PI/2;grass.position.y=-0.02;grass.position.z=-24;scene.add(grass);
+// model kakek + vespa
+const rider=new THREE.Group();scene.add(rider);
+const wheels=[];
+new GLTFLoader().load('models/kakek-naik-vespa.glb?v=1',gl=>{
+  const m=gl.scene;
+  m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();
+    if(o.material.metalness!==undefined)o.material.metalness=0.1;}});
+  rider.add(m);
+});
+// asap knalpot
+const N=90,pos=new Float32Array(N*3),life=new Float32Array(N);
+for(let i=0;i<N;i++){life[i]=Math.random();}
+const smokeGeo=new THREE.BufferGeometry();
+smokeGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+const smokeC=document.createElement('canvas');smokeC.width=smokeC.height=64;
+const sg=smokeC.getContext('2d');
+const grad=sg.createRadialGradient(32,32,2,32,32,30);
+grad.addColorStop(0,'rgba(220,220,230,0.85)');
+grad.addColorStop(1,'rgba(220,220,230,0)');
+sg.fillStyle=grad;sg.fillRect(0,0,64,64);
+const smoke=new THREE.Points(smokeGeo,new THREE.PointsMaterial({
+ size:0.55,map:new THREE.CanvasTexture(smokeC),transparent:true,
+ depthWrite:false,opacity:0.75}));
+scene.add(smoke);
+const clock=new THREE.Clock();let t=0;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.05);t+=dt;
+  roadTex.offset.y-=dt*2.6;
+  rider.position.y=Math.abs(Math.sin(t*11))*0.035;
+  rider.rotation.z=Math.sin(t*2.2)*0.03;
+  rider.rotation.x=Math.sin(t*11)*0.008;
+  for(let i=0;i<N;i++){
+    life[i]+=dt*0.9;if(life[i]>1)life[i]=0;
+    const l=life[i];
+    pos[i*3]=0.32+Math.sin(i*7.3)*0.05+l*0.25;
+    pos[i*3+1]=0.3+l*0.85;
+    pos[i*3+2]=1.05+l*2.6;
+  }
+  smokeGeo.attributes.position.needsUpdate=true;
+  camera.position.x=4.2+Math.sin(t*0.35)*0.7;
+  camera.lookAt(0,1,0);
+  renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script></body></html>
