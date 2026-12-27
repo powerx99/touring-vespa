@@ -64,8 +64,8 @@ function animate(){
   for(let i=0;i<N;i++){
     life[i]+=dt*0.9;if(life[i]>1)life[i]=0;
     const l=life[i];
-    pos[i*3]=1.25+l*2.6;
-    pos[i*3+1]=0.3+l*0.85;
+    pos[i*3]=1.05+l*2.6;
+    pos[i*3+1]=0.45+l*0.8;
     pos[i*3+2]=0.3+Math.sin(i*7.3)*0.05;
   }
   smokeGeo.attributes.position.needsUpdate=true;
