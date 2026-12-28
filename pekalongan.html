@@ -146,7 +146,7 @@ scene.add(atap);
 // penanda rumah start
 const penanda=new THREE.Mesh(new THREE.ConeGeometry(1.1,2.4,4),
  new THREE.MeshBasicMaterial({color:0xff2222}));
-penanda.rotation.x=Math.PI;penanda.position.set(0,9,0);scene.add(penanda);
+penanda.rotation.x=Math.PI;penanda.position.set(0,7.5,0);scene.add(penanda);
 
 // --- Rider ---
 const rider=new THREE.Group();scene.add(rider);
@@ -194,7 +194,7 @@ function loop(t){
  rider.rotation.y=heading;
  rider.rotation.z=THREE.MathUtils.lerp(rider.rotation.z,
   ((tombol['a']||tombol['arrowleft'])?0.18:0)+((tombol['d']||tombol['arrowright'])?-0.18:0),0.1);
- penanda.position.y=9+Math.sin(t/400)*0.5;
+ penanda.position.y=7.5+Math.sin(t/400)*0.5;
  penanda.rotation.y=t/500;
  const camX=rider.position.x-Math.sin(heading)*11;
  const camZ=rider.position.z-Math.cos(heading)*11;
