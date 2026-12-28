@@ -616,6 +616,53 @@ for(let i=0;i<10;i++){
  clouds.push({sprite:sp,baseOp,wind:5.5+crnd()*4.2,bob:crnd()*Math.PI*2,
   bobAmp:1.8+crnd()*2.5,baseY:y,zSpeed:0.20,wrapX:680,wrapZMin:-860,wrapZMax:110});
 }
+
+// Kakek naik Vespa di jalan fantasi (tes)
+const rider=new THREE.Group();rider.position.set(0,0.95,4);rider.rotation.y=Math.PI;scene.add(rider);
+const badan=new THREE.Group();rider.add(badan);const wheels=[];
+const RODA=[{z:0.706,r:0.274,asal:0.310},{z:-0.648,r:0.310,asal:0.310}];
+function pilah(geo,syarat){const idx=geo.index.array,pp=geo.attributes.position,ya=[],tidak=[];
+ for(let i=0;i<idx.length;i+=3){const tt=[idx[i],idx[i+1],idx[i+2]];
+  (syarat(tt,pp)?ya:tidak).push(...tt);}
+ const a=geo.clone(),b=geo.clone();a.setIndex(ya);b.setIndex(tidak);return[a,b];}
+new GLTFLoader().load('models/kakek-naik-vespa.glb?v=2',gl=>{
+ const m=gl.scene,parts={};
+ m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();
+   if(o.material.metalness!==undefined)o.material.metalness=0.1;parts[o.name]=o;}});
+ badan.add(m);
+ const spokeMat=new THREE.MeshLambertMaterial({color:0xc9ced8});
+ RODA.forEach(w=>{
+  const pivot=new THREE.Group();pivot.position.set(0,w.r,w.z);
+  const tambah=(geo,mat)=>{const x=new THREE.Mesh(geo,mat);x.position.set(0,-w.asal,-w.z);pivot.add(x);};
+  const diRoda=(tt,pp)=>tt.every(i=>(pp.getZ(i)-w.z)*w.z>-0.35*Math.abs(w.z));
+  for(const n of['vespa_ban','vespa_whitewall'])tambah(pilah(parts[n].geometry,diRoda)[0],parts[n].material);
+  const velg=(tt,pp)=>tt.every(i=>Math.abs(pp.getX(i))<0.044&&Math.hypot(pp.getY(i)-w.asal,pp.getZ(i)-w.z)<0.2);
+  const[g,sisa]=pilah(parts.vespa_chrome.geometry,velg);parts.vespa_chrome.geometry=sisa;
+  tambah(pilah(g,(tt,pp)=>!tt.every(i=>Math.abs(pp.getX(i))<0.012))[0],parts.vespa_chrome.material);
+  const bilah=[];
+  for(const x of[-0.04,0.04]){for(let k=0;k<3;k++){
+    const b=new THREE.BoxGeometry(0.008,0.25,0.028);b.rotateX(k*Math.PI/3);b.translate(x,0,0);bilah.push(b);}
+   const pentil=new THREE.BoxGeometry(0.008,0.035,0.035);pentil.translate(x*2.6,w.r-0.11,0);bilah.push(pentil);}
+  // gabung manual tanpa BufferGeometryUtils
+  bilah.forEach(b=>pivot.add(new THREE.Mesh(b,spokeMat)));
+  pivot.userData.r=w.r;rider.add(pivot);wheels.push(pivot);});
+ parts.vespa_ban.removeFromParent();parts.vespa_whitewall.removeFromParent();});
+// asap knalpot
+const UJUNG=new THREE.Vector3(0.262,0.30,-0.901),N=28,UMUR=0.6;
+const spos=new Float32Array(N*3),sumur=new Float32Array(N);
+const smokeGeo=new THREE.BufferGeometry();
+smokeGeo.setAttribute('position',new THREE.BufferAttribute(spos,3).setUsage(THREE.DynamicDrawUsage));
+smokeGeo.setAttribute('umur',new THREE.BufferAttribute(sumur,1).setUsage(THREE.DynamicDrawUsage));
+const smokeMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{skala:{value:600}},
+ vertexShader:`attribute float umur;uniform float skala;varying float u;
+  void main(){u=umur;vec4 mv=modelViewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*mv;gl_PointSize=mix(.075,.46,u)*skala/-mv.z;}`,
+ fragmentShader:`varying float u;
+  void main(){float d=length(gl_PointCoord-.5)*2.;
+  float a=smoothstep(1.,.25,d)*(1.-u*u)*mix(.85,.3,u);
+  if(a<.01)discard;gl_FragColor=vec4(mix(vec3(.93),vec3(.66,.66,.74),u),a);}`});
+const smoke=new THREE.Points(smokeGeo,smokeMat);smoke.frustumCulled=false;badan.add(smoke);
+
 let t=0,last=performance.now(),frames=0,fpsT=performance.now(),dist=0,boost=1;
 addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')boost=boost===1?10:1;});
 function loop(now){
@@ -661,8 +708,17 @@ function loop(now){
   const fzOut=Math.min(1,(c.wrapZMax-p.z)/70);
   c.sprite.material.opacity=c.baseOp*Math.max(0,fx*fzIn*fzOut);
  }
- camera.position.set(Math.sin(t*0.35)*2.2,7.5,16);
- camera.lookAt(0,3.2,-90);
+ for(const w of wheels)w.rotation.x+=dt*speed/w.userData.r;
+ badan.position.y=Math.abs(Math.sin(t*11))*0.008;
+ rider.rotation.z=Math.sin(t*2.2)*0.025;
+ for(let i=0;i<N;i++){const u=(t/UMUR+i/N)%1;sumur[i]=u;
+  spos[i*3]=UJUNG.x+u*u*0.3+Math.sin(i*7.3)*0.05*u;
+  spos[i*3+1]=UJUNG.y+u*u*0.32+Math.sin(i*4.1)*0.04*u;
+  spos[i*3+2]=UJUNG.z-u*1.35;}
+ smokeGeo.attributes.position.needsUpdate=true;
+ smokeGeo.attributes.umur.needsUpdate=true;
+ camera.position.set(Math.sin(t*0.35)*1.6,4.6,13);
+ camera.lookAt(0,2.2,-60);
  frames++;if(now-fpsT>500){
   document.getElementById('status').textContent=
    'FPS '+Math.round(frames*1000/(now-fpsT))+' · '+(dist/1000).toFixed(2)+' km · '+ZONES[Math.floor(dist/1000)%4]+(boost>1?' · ⏩x10':'');
