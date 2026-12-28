@@ -13,6 +13,7 @@
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {GerakVespa} from './gerak-vespa.js';
 addEventListener('error',e=>{document.getElementById('status').textContent='Error: '+e.message;});
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x2a1650);
@@ -752,10 +753,11 @@ const syal=new KainXPBD(7,14,0.24,0.95,
 badan.add(syal.mesh);
 
 let t=0,last=performance.now(),frames=0,fpsT=performance.now(),dist=0,boost=1;
+const gerak=new GerakVespa();
 addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')boost=boost===1?10:1;});
 function loop(now){
  const dt=Math.min(0.05,(now-last)/1000);last=now;t+=dt;
- const speed=17*boost;dist+=speed*dt;
+ const speed=gerak.update(dt,boost);dist+=speed*dt;
  for(const s of segments){
   s.position.z+=speed*dt;
   if(s.position.z>SEG)s.position.z-=SEG*NSEG;
@@ -765,7 +767,7 @@ function loop(now){
    s.userData.road=roadVariants[zone].clone(true);
    s.add(s.userData.road);s.userData.zone=zone;}
   if(s.userData.shine)s.userData.shine.visible=zone<2;}
- ground.position.z=-500+((t*speed)%SEG);
+ ground.position.z=-500+(dist%SEG);
  flies.material.uniforms.uTime.value=t;
  glassShineMat.uniforms.uTime.value=t;
  for(const sw of swayingTrees){
@@ -773,7 +775,7 @@ function loop(now){
   sw.tree.rotation.z=Math.sin(t*1.15+sw.phase)*0.05*gust;
   sw.tree.rotation.x=Math.cos(t*0.9+sw.phase*1.7)*0.035*gust;
  }
- flies.material.uniforms.uScroll.value=t*speed;
+ flies.material.uniforms.uScroll.value=dist;
  for(const b of bobbingIslands){
   b.isle.position.y=b.baseY+Math.sin(t*0.5+b.phase)*1.6;
   b.isle.rotation.z=Math.sin(t*0.3+b.phase)*0.03;}
@@ -798,7 +800,9 @@ function loop(now){
  }
  for(const w of wheels)w.rotation.x+=dt*speed/w.userData.r;
  badan.position.y=Math.abs(Math.sin(t*11))*0.008;
- rider.rotation.z=Math.sin(t*2.2)*0.025;
+ rider.position.x=gerak.x;rider.position.y=0.95+gerak.y;
+ rider.rotation.z=Math.sin(t*2.2)*0.025+gerak.miring;
+ rider.rotation.x=gerak.angguk;
  for(let i=0;i<N;i++){const u=(t/UMUR+i/N)%1;sumur[i]=u;
   spos[i*3]=UJUNG.x+u*u*0.3+Math.sin(i*7.3)*0.05*u;
   spos[i*3+1]=UJUNG.y+u*u*0.32+Math.sin(i*4.1)*0.04*u;
@@ -806,8 +810,8 @@ function loop(now){
  smokeGeo.attributes.position.needsUpdate=true;
  smokeGeo.attributes.umur.needsUpdate=true;
  syal.langkah(dt,speed,t);
- camera.position.set(Math.sin(t*0.35)*1.6,4.6,13);
- camera.lookAt(0,2.2,-60);
+ camera.position.set(gerak.x*0.55+Math.sin(t*0.35)*1.6,4.6,13);
+ camera.lookAt(gerak.x*0.8,2.2,-60);
  frames++;if(now-fpsT>500){
   document.getElementById('status').textContent=
    'FPS '+Math.round(frames*1000/(now-fpsT))+' · '+(dist/1000).toFixed(2)+' km · '+ZONES[Math.floor(dist/1000)%4]+(boost>1?' · ⏩x10':'');
