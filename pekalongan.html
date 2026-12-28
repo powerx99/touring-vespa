@@ -35,8 +35,11 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x6a8f5a,1.15));
 const sun=new THREE.DirectionalLight(0xfff2d8,1.6);
 sun.position.set(80,120,40);scene.add(sun);
 
+const texTanah=new THREE.TextureLoader().load('textures/tanah.webp');
+texTanah.colorSpace=THREE.SRGBColorSpace;texTanah.anisotropy=4;
+texTanah.wrapS=texTanah.wrapT=THREE.RepeatWrapping;texTanah.repeat.set(90,90);
 const tanah=new THREE.Mesh(new THREE.PlaneGeometry(900,900),
- new THREE.MeshLambertMaterial({color:0x6b7a52}));
+ new THREE.MeshLambertMaterial({map:texTanah}));
 tanah.rotation.x=-Math.PI/2;tanah.position.y=-0.05;scene.add(tanah);
 
 const sawah=new THREE.Mesh(new THREE.PlaneGeometry(420,700),
@@ -142,7 +145,7 @@ data.buildings.forEach((b,i)=>{
  atap.setMatrixAt(i,m);
  const jarakStart=Math.hypot(cx,cz);
  atap.setColorAt(i,warna.setHex(jarakStart<4?0xff2222:tintAtap[i%tintAtap.length]));
- lingkaranRumah.push({x:cx,z:cz,r:Math.min(w,d)*0.42});
+ lingkaranRumah.push({x:cx,z:cz,w:w/2+0.4,d:d/2+0.4,sudut});
  if(jarakStart<4)rumahStart={x:cx,z:cz};
 });
 scene.add(atap);
@@ -160,6 +163,33 @@ scene.add(atap);
  scene.add(pohon);
 }
 
+// Tiang listrik dan pohon di tepi jalan, seperti Street View.
+{
+ const titik=[];
+ for(const r of data.roads){
+  let acc=0;
+  for(let i=1;i<r.pts.length;i++){
+   acc+=Math.hypot(r.pts[i][0]-r.pts[i-1][0],r.pts[i][1]-r.pts[i-1][1]);
+   if(acc>26){acc=0;
+    const [x,z]=r.pts[i],[px,pz]=r.pts[i-1];
+    let dx=x-px,dz=z-pz;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+    titik.push({x:x-dz*4.2,z:z+dx*4.2});
+   }
+  }
+ }
+ const tiang=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14,0.18,8,6),
+  new THREE.MeshLambertMaterial({color:0x8a8d90}),titik.length);
+ const kanopi=new THREE.InstancedMesh(new THREE.SphereGeometry(2.6,8,6),
+  new THREE.MeshLambertMaterial({color:0x3d5c3a,flatShading:true}),titik.length);
+ titik.forEach((t,i)=>{
+  m.compose(v.set(t.x,4,t.z),q.identity(),sc.set(1,1,1));
+  tiang.setMatrixAt(i,m);
+  const s=0.8+((i*53)%10)/14;
+  m.compose(v.set(t.x+5,3.4*s,t.z+3),q.identity(),sc.set(s,s*0.75,s));
+  kanopi.setMatrixAt(i,m);
+ });
+ scene.add(tiang,kanopi);
+}
 // penanda rumah start
 const penanda=new THREE.Mesh(new THREE.ConeGeometry(1.1,2.4,4),
  new THREE.MeshBasicMaterial({color:0xff2222}));
@@ -203,10 +233,21 @@ function loop(t){
  }
  rider.position.x+=Math.sin(heading)*speed*dt;
  rider.position.z+=Math.cos(heading)*speed*dt;
+ // Aturan: kendaraan tidak bisa tembus bangunan (kotak berorientasi).
  for(const L of lingkaranRumah){
   const dx=rider.position.x-L.x,dz=rider.position.z-L.z;
-  const j=Math.hypot(dx,dz);
-  if(j<L.r&&j>0.001){rider.position.x=L.x+dx/j*L.r;rider.position.z=L.z+dz/j*L.r;speed*=0.6;}
+  if(dx*dx+dz*dz>400)continue;
+  const cos=Math.cos(-L.sudut),sin=Math.sin(-L.sudut);
+  const lx=dx*cos-dz*sin,lz=dx*sin+dz*cos;
+  if(Math.abs(lx)<L.w&&Math.abs(lz)<L.d){
+   const px=L.w-Math.abs(lx),pz=L.d-Math.abs(lz);
+   let nx=lx,nz=lz;
+   if(px<pz)nx=Math.sign(lx||1)*L.w;else nz=Math.sign(lz||1)*L.d;
+   const c2=Math.cos(L.sudut),s2=Math.sin(L.sudut);
+   rider.position.x=L.x+nx*c2-nz*s2;
+   rider.position.z=L.z+nx*s2+nz*c2;
+   speed*=0.35;
+  }
  }
  rider.rotation.y=heading;
  rider.rotation.z=THREE.MathUtils.lerp(rider.rotation.z,
