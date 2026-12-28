@@ -625,7 +625,9 @@ function pilah(geo,syarat){const idx=geo.index.array,pp=geo.attributes.position,
  for(let i=0;i<idx.length;i+=3){const tt=[idx[i],idx[i+1],idx[i+2]];
   (syarat(tt,pp)?ya:tidak).push(...tt);}
  const a=geo.clone(),b=geo.clone();a.setIndex(ya);b.setIndex(tidak);return[a,b];}
-new GLTFLoader().load('models/kakek-naik-vespa.glb?v=2',gl=>{
+const PILIH={om:'om',wanita:'mbak',kakek:'kakek',nenek:'nenek'};
+const siapa=PILIH[localStorage.getItem('karakterTerpilih')]||'kakek';
+new GLTFLoader().load('models/'+siapa+'-naik-vespa.glb?v=2',gl=>{
  const m=gl.scene,parts={};
  m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();
    if(o.material.metalness!==undefined)o.material.metalness=0.1;parts[o.name]=o;}});
