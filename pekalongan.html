@@ -94,7 +94,7 @@ const lebarJalan={residential:5,living_street:4,unclassified:6,service:3.5,track
 // --- Bangunan: tembok kotak dari tapak OSM + atap pelana ---
 // Empat fasad sesuai variasi rumah di Google Maps/Street View Kwayangan:
 // plester putih-abu, krem pilar hijau, bata terekspos, dua lantai biru.
-const fasadFiles=['rumah-depan','rumah-krem','rumah-bata','rumah-biru'];
+const fasadFiles=['rumah-depan','rumah-krem','rumah-bata','rumah-biru','rumah-tembok','rumah-kanopi','rumah-pilar','rumah-oranye'];
 const N=data.buildings.length;
 const tembokGrup=fasadFiles.map(nama=>{
  const t=new THREE.TextureLoader().load('textures/'+nama+'.webp');
@@ -129,7 +129,8 @@ data.buildings.forEach((b,i)=>{
   if(l>terpanjang){terpanjang=l;sudut=Math.atan2(dx,dz);}
  }
  if(Math.abs(Math.sin(sudut))>0.7){const t=w;w=d;d=t;}
- const varian=(i*2654435761>>>8)%10<5?0:(i*2654435761>>>8)%10<7?1:(i*2654435761>>>8)%10<9?2:3;
+ const _h=(i*2654435761>>>8)%20;
+ const varian=_h<5?0:_h<8?1:_h<10?2:_h<12?3:_h<15?4:_h<17?5:_h<19?6:7;
  const tinggi=varian===3?5.6:3+((i*37)%10)/10*1.6;
  e.set(0,sudut,0);q.setFromEuler(e);
  m.compose(v.set(cx,tinggi/2,cz),q,sc.set(w,tinggi,d));
