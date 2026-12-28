@@ -64,7 +64,7 @@ export const ATURAN = {
     sumbuRodaBelakang: 0.65, // jarak tengah Vespa ke roda belakang
     sumbuRodaDepan: 0.71,    // jarak tengah Vespa ke roda depan
     skala: 1,                // samakan dengan scale model di game
-    arahAngguk: 1,           // ganti -1 kalau roda yang terangkat terbalik
+    arahAngguk: -1,           // ganti -1 kalau roda yang terangkat terbalik
   },
 };
 // ============================================================
