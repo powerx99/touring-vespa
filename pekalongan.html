@@ -173,7 +173,7 @@ new GLTFLoader().load('models/kakek-naik-vespa.glb?v=3',g=>{
 });
 let heading=Math.PI,speed=0;             // menghadap utara (-z) ke Jl. Kedungwuni Permai
 rider.position.set(7,0,13);
-camera.position.set(7,6.5,24);
+camera.position.set(7,4.2,21.5);
 const tombol={};
 addEventListener('keydown',ev=>tombol[ev.key.toLowerCase()]=true);
 addEventListener('keyup',ev=>tombol[ev.key.toLowerCase()]=false);
@@ -212,10 +212,12 @@ function loop(t){
   ((tombol['a']||tombol['arrowleft'])?0.18:0)+((tombol['d']||tombol['arrowright'])?-0.18:0),0.1);
  penanda.position.y=7.5+Math.sin(t/400)*0.5;
  penanda.rotation.y=t/500;
- const camX=rider.position.x-Math.sin(heading)*11;
- const camZ=rider.position.z-Math.cos(heading)*11;
- camera.position.lerp(v.set(camX,6.5,camZ),0.06);
- camera.lookAt(rider.position.x,1.6,rider.position.z);
+ // Kamera fokus ke jalan: rendah di belakang rider, pandang jauh ke depan jalan.
+ const camX=rider.position.x-Math.sin(heading)*8.5;
+ const camZ=rider.position.z-Math.cos(heading)*8.5;
+ camera.position.lerp(v.set(camX,4.2,camZ),0.08);
+ camera.lookAt(rider.position.x+Math.sin(heading)*14,1.2,
+               rider.position.z+Math.cos(heading)*14);
  fpsN++;fpsT+=dt;
  if(fpsT>=1){
   document.getElementById('info').textContent=
