@@ -705,18 +705,18 @@ class KainXPBD{
  }
  langkah(dt,kecepatan,waktu){
   const sub=8,h=Math.min(dt,1/30)/sub,alpha=2e-6/(h*h);
-  const angin=Math.min(kecepatan,30)*0.55; // aliran udara ke belakang (-z lokal)
+  const angin=Math.min(kecepatan,30)*1.35; // aliran udara ke belakang (-z lokal)
   for(let s=0;s<sub;s++){
    this.lambda.fill(0);
    for(let i=0;i<this.invM.length;i++){
     if(!this.invM[i])continue;
     const j=i*3;
-    const vx=(this.pos[j]-this.prev[j])*0.985,
-     vy=(this.pos[j+1]-this.prev[j+1])*0.985,
-     vz=(this.pos[j+2]-this.prev[j+2])*0.985;
+    const vx=(this.pos[j]-this.prev[j])*0.995,
+     vy=(this.pos[j+1]-this.prev[j+1])*0.995,
+     vz=(this.pos[j+2]-this.prev[j+2])*0.995;
     this.prev[j]=this.pos[j];this.prev[j+1]=this.pos[j+1];
     this.prev[j+2]=this.pos[j+2];
-    const kibar=Math.sin(waktu*13+i*1.7)*angin*0.35;
+    const kibar=Math.sin(waktu*13+i*1.7)*angin*0.6;
     this.pos[j]+=vx+(kibar*0.4)*h*h;
     this.pos[j+1]+=vy+(-9.81+Math.abs(kibar)*0.55)*h*h;
     this.pos[j+2]+=vz-angin*h*h;
@@ -747,7 +747,7 @@ class KainXPBD{
   this.geo.computeVertexNormals();
  }
 }
-const syal=new KainXPBD(8,14,0.34,0.85,
+const syal=new KainXPBD(7,14,0.24,0.95,
  new THREE.Vector3(0,1.58,-0.17),WARNA_SYAL[siapa]||0xd83a4a);
 badan.add(syal.mesh);
 
