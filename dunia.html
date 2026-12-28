@@ -665,6 +665,92 @@ const smokeMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,unifo
   if(a<.01)discard;gl_FragColor=vec4(mix(vec3(.93),vec3(.66,.66,.74),u),a);}`});
 const smoke=new THREE.Points(smokeGeo,smokeMat);smoke.frustumCulled=false;badan.add(smoke);
 
+// Syal kain XPBD buatan sendiri: partikel + constraint jarak, baris atas
+// dipin di leher rider, sisanya berkibar kena angin dari kecepatan Vespa.
+const WARNA_SYAL={om:0x2e6fd8,mbak:0xd83a4a,kakek:0x1fa8a0,nenek:0x8a4fd8};
+class KainXPBD{
+ constructor(kolom,baris,lebar,panjang,pin,warna){
+  this.k=kolom;this.b=baris;this.pin=pin;
+  const n=kolom*baris;
+  this.pos=new Float32Array(n*3);this.prev=new Float32Array(n*3);
+  this.invM=new Float32Array(n).fill(1);
+  for(let r=0;r<baris;r++)for(let c=0;c<kolom;c++){
+   const i=r*kolom+c,x=(c/(kolom-1)-0.5)*lebar;
+   this.pos.set([pin.x+x,pin.y-r*(panjang/(baris-1))*0.35,
+    pin.z-r*(panjang/(baris-1))*0.94],i*3);
+   if(r===0)this.invM[i]=0;}
+  this.prev.set(this.pos);
+  this.con=[];
+  const jarak=(a,b)=>{const dx=this.pos[a*3]-this.pos[b*3],
+   dy=this.pos[a*3+1]-this.pos[b*3+1],dz=this.pos[a*3+2]-this.pos[b*3+2];
+   this.con.push([a,b,Math.hypot(dx,dy,dz)]);};
+  for(let r=0;r<baris;r++)for(let c=0;c<kolom;c++){
+   const i=r*kolom+c;
+   if(c<kolom-1)jarak(i,i+1);
+   if(r<baris-1)jarak(i,i+kolom);
+   if(c<kolom-1&&r<baris-1){jarak(i,i+kolom+1);jarak(i+1,i+kolom);}
+   if(r<baris-2)jarak(i,i+2*kolom);} // tekuk: jaga kain tidak melipat tajam
+  this.lambda=new Float32Array(this.con.length);
+  const idx=[];
+  for(let r=0;r<baris-1;r++)for(let c=0;c<kolom-1;c++){
+   const a=r*kolom+c,b=a+1,d=a+kolom,e=d+1;idx.push(a,d,b,b,d,e);}
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',
+   new THREE.BufferAttribute(this.pos,3).setUsage(THREE.DynamicDrawUsage));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  this.geo=geo;
+  this.mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial(
+   {color:warna,side:THREE.DoubleSide}));
+  this.mesh.frustumCulled=false;
+ }
+ langkah(dt,kecepatan,waktu){
+  const sub=8,h=Math.min(dt,1/30)/sub,alpha=2e-6/(h*h);
+  const angin=Math.min(kecepatan,30)*0.55; // aliran udara ke belakang (-z lokal)
+  for(let s=0;s<sub;s++){
+   this.lambda.fill(0);
+   for(let i=0;i<this.invM.length;i++){
+    if(!this.invM[i])continue;
+    const j=i*3;
+    const vx=(this.pos[j]-this.prev[j])*0.985,
+     vy=(this.pos[j+1]-this.prev[j+1])*0.985,
+     vz=(this.pos[j+2]-this.prev[j+2])*0.985;
+    this.prev[j]=this.pos[j];this.prev[j+1]=this.pos[j+1];
+    this.prev[j+2]=this.pos[j+2];
+    const kibar=Math.sin(waktu*13+i*1.7)*angin*0.35;
+    this.pos[j]+=vx+(kibar*0.4)*h*h;
+    this.pos[j+1]+=vy+(-9.81+Math.abs(kibar)*0.55)*h*h;
+    this.pos[j+2]+=vz-angin*h*h;
+   }
+   for(let it=0;it<2;it++)
+    for(let ci=0;ci<this.con.length;ci++){
+     const[a,b,rest]=this.con[ci],wa=this.invM[a],wb=this.invM[b];
+     if(!wa&&!wb)continue;
+     const ja=a*3,jb=b*3;
+     let dx=this.pos[ja]-this.pos[jb],dy=this.pos[ja+1]-this.pos[jb+1],
+      dz=this.pos[ja+2]-this.pos[jb+2];
+     const len=Math.hypot(dx,dy,dz)||1e-6,C=len-rest;
+     const dl=-(C+alpha*this.lambda[ci])/(wa+wb+alpha);
+     this.lambda[ci]+=dl;dx/=len;dy/=len;dz/=len;
+     this.pos[ja]+=wa*dl*dx;this.pos[ja+1]+=wa*dl*dy;
+     this.pos[ja+2]+=wa*dl*dz;
+     this.pos[jb]-=wb*dl*dx;this.pos[jb+1]-=wb*dl*dy;
+     this.pos[jb+2]-=wb*dl*dz;
+    }
+   // jangan tembus punggung rider (bidang z lokal) dan jok
+   for(let i=0;i<this.invM.length;i++){
+    if(!this.invM[i])continue;const j=i*3;
+    if(this.pos[j+1]>1.05&&this.pos[j+2]>-0.17)this.pos[j+2]=-0.17;
+    if(this.pos[j+1]<0.92)this.pos[j+1]=0.92;
+   }
+  }
+  this.geo.attributes.position.needsUpdate=true;
+  this.geo.computeVertexNormals();
+ }
+}
+const syal=new KainXPBD(8,14,0.34,0.85,
+ new THREE.Vector3(0,1.58,-0.17),WARNA_SYAL[siapa]||0xd83a4a);
+badan.add(syal.mesh);
+
 let t=0,last=performance.now(),frames=0,fpsT=performance.now(),dist=0,boost=1;
 addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')boost=boost===1?10:1;});
 function loop(now){
@@ -719,6 +805,7 @@ function loop(now){
   spos[i*3+2]=UJUNG.z-u*1.35;}
  smokeGeo.attributes.position.needsUpdate=true;
  smokeGeo.attributes.umur.needsUpdate=true;
+ syal.langkah(dt,speed,t);
  camera.position.set(Math.sin(t*0.35)*1.6,4.6,13);
  camera.lookAt(0,2.2,-60);
  frames++;if(now-fpsT>500){
