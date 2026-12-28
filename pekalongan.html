@@ -76,15 +76,25 @@ const lebarJalan={residential:5,living_street:4,unclassified:6,service:3.5,track
 }
 
 // --- Bangunan: tembok kotak dari tapak OSM + atap pelana ---
-const texRumah=new THREE.TextureLoader().load('textures/rumah-depan.webp');
-texRumah.colorSpace=THREE.SRGBColorSpace;texRumah.anisotropy=4;
+// Empat fasad sesuai variasi rumah di Google Maps/Street View Kwayangan:
+// plester putih-abu, krem pilar hijau, bata terekspos, dua lantai biru.
+const fasadFiles=['rumah-depan','rumah-krem','rumah-bata','rumah-biru'];
 const N=data.buildings.length;
-const tembok=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
- new THREE.MeshLambertMaterial({map:texRumah}),N);
+const tembokGrup=fasadFiles.map(nama=>{
+ const t=new THREE.TextureLoader().load('textures/'+nama+'.webp');
+ t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+ const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
+  new THREE.MeshLambertMaterial({map:t}),N);
+ im.count=0;scene.add(im);return im;
+});
+const tembok={setMatrixAt(){},setColorAt(){}};
 const atapGeo=new THREE.CylinderGeometry(0.01,0.72,1,4,1);
 atapGeo.rotateY(Math.PI/4);
+const texGenteng=new THREE.TextureLoader().load('textures/genteng.webp');
+texGenteng.colorSpace=THREE.SRGBColorSpace;texGenteng.anisotropy=4;
+texGenteng.wrapS=texGenteng.wrapT=THREE.RepeatWrapping;texGenteng.repeat.set(3,3);
 const atap=new THREE.InstancedMesh(atapGeo,
- new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),N);
+ new THREE.MeshLambertMaterial({map:texGenteng,flatShading:true}),N);
 const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),
  v=new THREE.Vector3(),sc=new THREE.Vector3(),warna=new THREE.Color();
 const tintTembok=[0xffffff,0xf3e2c7,0xdfe8f0,0xf0d9d9,0xe6f0dc];
@@ -103,11 +113,14 @@ data.buildings.forEach((b,i)=>{
   if(l>terpanjang){terpanjang=l;sudut=Math.atan2(dx,dz);}
  }
  if(Math.abs(Math.sin(sudut))>0.7){const t=w;w=d;d=t;}
- const tinggi=3+((i*37)%10)/10*1.6;
+ const varian=(i*2654435761>>>8)%10<5?0:(i*2654435761>>>8)%10<7?1:(i*2654435761>>>8)%10<9?2:3;
+ const tinggi=varian===3?5.6:3+((i*37)%10)/10*1.6;
  e.set(0,sudut,0);q.setFromEuler(e);
  m.compose(v.set(cx,tinggi/2,cz),q,sc.set(w,tinggi,d));
- tembok.setMatrixAt(i,m);
- tembok.setColorAt(i,warna.setHex(tintTembok[i%tintTembok.length]));
+ const grup=tembokGrup[varian];
+ grup.setMatrixAt(grup.count,m);
+ grup.setColorAt(grup.count,warna.setHex(tintTembok[i%tintTembok.length]));
+ grup.count++;
  m.compose(v.set(cx,tinggi+0.9,cz),q,sc.set(w*1.02,1.6,d*1.02));
  atap.setMatrixAt(i,m);
  const jarakStart=Math.hypot(cx,cz);
@@ -115,7 +128,7 @@ data.buildings.forEach((b,i)=>{
  lingkaranRumah.push({x:cx,z:cz,r:Math.min(w,d)*0.42});
  if(jarakStart<4)rumahStart={x:cx,z:cz};
 });
-scene.add(tembok,atap);
+scene.add(atap);
 
 // pohon acak di lahan kosong
 {
