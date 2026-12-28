@@ -143,8 +143,8 @@ new GLTFLoader().load('models/kakek-naik-vespa.glb?v=3',g=>{
   data.buildings.length+' rumah asli OSM · WASD/panah atau tombol layar';
 });
 let heading=Math.PI,speed=0;             // menghadap utara (-z) ke Jl. Kedungwuni Permai
-rider.position.set(0,0,-16);
-camera.position.set(0,6.5,-5);
+rider.position.set(7,0,13);
+camera.position.set(7,6.5,24);
 const tombol={};
 addEventListener('keydown',ev=>tombol[ev.key.toLowerCase()]=true);
 addEventListener('keyup',ev=>tombol[ev.key.toLowerCase()]=false);
