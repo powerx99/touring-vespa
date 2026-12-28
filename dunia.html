@@ -211,50 +211,17 @@ let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;}
 
 // Warung pinggir jalan: kotak tipis kosong dibungkus tekstur gambar,
 // teknik yang sama seperti bangunan di game kota. Dalamnya kosong.
-function teksturWarung(judul,warna){
- const c=document.createElement('canvas');c.width=512;c.height=384;
- const x=c.getContext('2d');
- x.fillStyle='#e8dcc0';x.fillRect(0,0,512,384);              // dinding
- x.fillStyle='rgba(0,0,0,0.08)';
- for(let i=0;i<8;i++)x.fillRect(0,i*48,512,3);               // garis papan
- x.fillStyle=warna;x.fillRect(56,26,400,64);                // papan nama
- x.fillStyle='#fff8e6';x.font='bold 44px Arial';x.textAlign='center';
- x.fillText(judul,256,72);
- for(let i=0;i<8;i++){x.fillStyle=i%2?warna:'#fff3d6';      // tenda garis
-  x.beginPath();x.moveTo(36+i*55,118);x.lineTo(91+i*55,118);
-  x.lineTo(81+i*55,158);x.lineTo(46+i*55,158);x.fill();}
- x.fillStyle='#3a2a1c';x.fillRect(56,168,250,150);           // etalase gelap
- const barang=['#e2543e','#f2b134','#4fae62','#4f7bd0','#d04f9e','#f6e7c8'];
- for(let r=0;r<3;r++){x.fillStyle='#6b4a2f';x.fillRect(66,206+r*40,230,6);
-  for(let i=0;i<9;i++){x.fillStyle=barang[(r*3+i)%6];
-   x.fillRect(74+i*25,182+r*40,16,24);}}                    // barang di rak
- x.fillStyle='#8a5a33';x.fillRect(46,318,270,20);            // meja etalase
- x.fillStyle='#5a3d24';x.fillRect(346,168,110,216);          // pintu
- x.fillStyle='#ffd166';x.beginPath();x.arc(436,282,7,0,7);x.fill();
- x.fillStyle='rgba(255,209,102,0.9)';                        // lampion
- for(const lx of [70,442]){x.beginPath();x.ellipse(lx,140,17,22,0,0,7);x.fill();}
- x.fillStyle='rgba(0,0,0,0.18)';x.fillRect(0,356,512,28);    // bayangan tanah
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
- t.anisotropy=4;return t;
+const pemuatTekstur=new THREE.TextureLoader();
+function teksturFoto(path){
+ const t=pemuatTekstur.load(path);
+ t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
 }
-function teksturSamping(){
- const c=document.createElement('canvas');c.width=256;c.height=384;
- const x=c.getContext('2d');
- x.fillStyle='#dcc9a4';x.fillRect(0,0,256,384);
- x.fillStyle='rgba(0,0,0,0.10)';
- for(let i=0;i<8;i++)x.fillRect(0,i*48,256,3);
- x.fillStyle='#3a2a1c';x.fillRect(78,120,100,110);           // jendela
- x.fillStyle='#ffe9a8';x.fillRect(88,130,80,90);
- x.fillStyle='#3a2a1c';x.fillRect(124,130,8,90);x.fillRect(88,170,80,8);
- x.fillStyle='rgba(0,0,0,0.18)';x.fillRect(0,356,256,28);
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
- t.anisotropy=4;return t;
-}
-const WARUNG=[['WARUNG KOPI','#b03a2e'],['WARUNG MAKAN','#1e7a5a'],
- ['TOKO KELONTONG','#2456a6'],['WARTEG','#c96a1e']];
-const warungMats=WARUNG.map(([judul,warna])=>{
- const depan=new THREE.MeshLambertMaterial({map:teksturWarung(judul,warna)});
- const samping=new THREE.MeshLambertMaterial({map:teksturSamping()});
+const warungDepanTex=teksturFoto('textures/warung-depan.webp');
+const warungSampingTex=teksturFoto('textures/warung-samping.webp');
+// Satu foto fasad, empat rasa warna lewat tint material.
+const warungMats=[0xffffff,0xffe2c4,0xd8ecff,0xffd9d9].map(tint=>{
+ const depan=new THREE.MeshLambertMaterial({map:warungDepanTex,color:tint});
+ const samping=new THREE.MeshLambertMaterial({map:warungSampingTex,color:tint});
  const atap=new THREE.MeshLambertMaterial({color:0x7a3b2e});
  return [samping,samping,atap,atap,depan,samping];});
 const warungGeo=new THREE.BoxGeometry(6,3.6,4);
