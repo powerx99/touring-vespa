@@ -8,6 +8,7 @@
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(1);renderer.setSize(innerWidth,innerHeight);
 document.body.appendChild(renderer.domElement);
@@ -29,51 +30,98 @@ road.rotation.x=-Math.PI/2;road.position.z=-24;scene.add(road);
 const grass=new THREE.Mesh(new THREE.PlaneGeometry(90,90),
  new THREE.MeshLambertMaterial({color:0x1e4d3a}));
 grass.rotation.x=-Math.PI/2;grass.position.y=-0.02;grass.position.z=-24;scene.add(grass);
-// model kakek + vespa
-const rider=new THREE.Group();scene.add(rider);
+// model kakek + vespa (depan = +Z, panjang model searah Z, alas roda di y=0)
+const rider=new THREE.Group();scene.add(rider);   // miring kiri-kanan (roda tetap menapak)
+const badan=new THREE.Group();rider.add(badan);   // bagian yang bergetar (tanpa roda)
 const wheels=[];
+const SPEED=7;                                    // m/detik, dipakai jalan, roda, dan asap
+// r = jari-jari luar ban; y = r supaya ban tepat menyentuh jalan
+const RODA=[{z:0.706,r:0.274,asal:0.310},          // depan
+            {z:-0.648,r:0.310,asal:0.310}];       // belakang
+// pisahkan segitiga yang lolos syarat menjadi geometri baru
+function pilah(geo,syarat){
+  const idx=geo.index.array,p=geo.attributes.position,ya=[],tidak=[];
+  for(let i=0;i<idx.length;i+=3){
+    const t=[idx[i],idx[i+1],idx[i+2]];
+    (syarat(t,p)?ya:tidak).push(...t);
+  }
+  const a=geo.clone(),b=geo.clone();a.setIndex(ya);b.setIndex(tidak);return[a,b];
+}
 new GLTFLoader().load('models/kakek-naik-vespa.glb?v=1',gl=>{
-  const m=gl.scene;
+  const m=gl.scene,parts={};
   m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();
-    if(o.material.metalness!==undefined)o.material.metalness=0.1;}});
-  rider.add(m);
+    if(o.material.metalness!==undefined)o.material.metalness=0.1;
+    parts[o.name]=o;}});
+  badan.add(m);
+  const spokeMat=new THREE.MeshLambertMaterial({color:0xc9ced8});
+  RODA.forEach((w,wi)=>{
+    const pivot=new THREE.Group();pivot.position.set(0,w.r,w.z);
+    const tambah=(geo,mat)=>{const x=new THREE.Mesh(geo,mat);x.position.set(0,-w.asal,-w.z);pivot.add(x);};
+    const diRoda=(t,p)=>t.every(i=>(p.getZ(i)-w.z)*w.z>-0.35*Math.abs(w.z));
+    for(const n of['vespa_ban','vespa_whitewall'])tambah(pilah(parts[n].geometry,diRoda)[0],parts[n].material);
+    // velg chrome ikut dipindah ke roda (garpu di |x|>0.044 tetap diam)
+    const velg=(t,p)=>t.every(i=>Math.abs(p.getX(i))<0.044&&
+      Math.hypot(p.getY(i)-w.asal,p.getZ(i)-w.z)<0.2);
+    const[g,sisa]=pilah(parts.vespa_chrome.geometry,velg);
+    parts.vespa_chrome.geometry=sisa;
+    // jari-jari halus bawaan dibuang: 12 buah tampak berputar mundur pada kecepatan ini
+    tambah(pilah(g,(t,p)=>!t.every(i=>Math.abs(p.getX(i))<0.012))[0],parts.vespa_chrome.material);
+    // 3 palang di tiap sisi velg + 1 titik pentil, digabung jadi satu mesh
+    const bilah=[];
+    for(const x of[-0.04,0.04]){
+      for(let s=0;s<3;s++)bilah.push(new THREE.BoxGeometry(0.008,0.25,0.028).rotateX(s*Math.PI/3).translate(x,0,0));
+      bilah.push(new THREE.BoxGeometry(0.008,0.035,0.035).translate(x*2.6,w.r-0.11,0));
+    }
+    pivot.add(new THREE.Mesh(mergeGeometries(bilah),spokeMat));
+    pivot.userData.omega=SPEED/w.r;               // v = omega x r, tidak meluncur
+    rider.add(pivot);wheels.push(pivot);
+  });
+  parts.vespa_ban.removeFromParent();parts.vespa_whitewall.removeFromParent();
 });
-// asap knalpot
-const N=90,pos=new Float32Array(N*3),life=new Float32Array(N);
-for(let i=0;i<N;i++){life[i]=Math.random();}
+// asap knalpot: 1 draw call, 28 partikel
+const UJUNG=new THREE.Vector3(0.262,0.30,-0.901); // pusat lubang knalpot di model
+const N=28,UMUR=0.6;
+const pos=new Float32Array(N*3),umur=new Float32Array(N);
 const smokeGeo=new THREE.BufferGeometry();
-smokeGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
-const smokeC=document.createElement('canvas');smokeC.width=smokeC.height=64;
-const sg=smokeC.getContext('2d');
-const grad=sg.createRadialGradient(32,32,2,32,32,30);
-grad.addColorStop(0,'rgba(220,220,230,0.85)');
-grad.addColorStop(1,'rgba(220,220,230,0)');
-sg.fillStyle=grad;sg.fillRect(0,0,64,64);
-const smoke=new THREE.Points(smokeGeo,new THREE.PointsMaterial({
- size:0.55,map:new THREE.CanvasTexture(smokeC),transparent:true,
- depthWrite:false,opacity:0.75}));
-scene.add(smoke);
+smokeGeo.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));
+smokeGeo.setAttribute('umur',new THREE.BufferAttribute(umur,1).setUsage(THREE.DynamicDrawUsage));
+const smokeMat=new THREE.ShaderMaterial({
+  transparent:true,depthWrite:false,uniforms:{skala:{value:1}},
+  vertexShader:`attribute float umur;uniform float skala;varying float u;
+    void main(){u=umur;vec4 mv=modelViewMatrix*vec4(position,1.);
+    gl_Position=projectionMatrix*mv;gl_PointSize=mix(.075,.46,u)*skala/-mv.z;}`,
+  fragmentShader:`varying float u;
+    void main(){float d=length(gl_PointCoord-.5)*2.;
+    float a=smoothstep(1.,.25,d)*(1.-u*u)*mix(.85,.3,u);
+    if(a<.01)discard;gl_FragColor=vec4(mix(vec3(.93),vec3(.66,.66,.74),u),a);}`});
+const smoke=new THREE.Points(smokeGeo,smokeMat);
+smoke.frustumCulled=false;badan.add(smoke);       // menempel pada knalpot
+function ukuranAsap(){
+  smokeMat.uniforms.skala.value=renderer.domElement.height/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
+}
+ukuranAsap();
 const clock=new THREE.Clock();let t=0;
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),0.05);t+=dt;
-  roadTex.offset.y-=dt*2.6;
-  rider.position.y=Math.abs(Math.sin(t*11))*0.035;
-  rider.rotation.z=Math.sin(t*2.2)*0.03;
-  rider.rotation.x=Math.sin(t*11)*0.008;
+  roadTex.offset.y-=dt*(SPEED/5); // satu ubin tekstur jalan = 5 satuan
+  for(const w of wheels)w.rotation.x+=dt*w.userData.omega;
+  badan.position.y=Math.abs(Math.sin(t*11))*0.008;
+  rider.rotation.z=Math.sin(t*2.2)*0.025;
   for(let i=0;i<N;i++){
-    life[i]+=dt*0.9;if(life[i]>1)life[i]=0;
-    const l=life[i];
-    pos[i*3]=0.9+l*2.6;
-    pos[i*3+1]=0.68+l*0.75;
-    pos[i*3+2]=0.3+Math.sin(i*7.3)*0.05;
+    const u=(t/UMUR+i/N)%1;       // jarak antar partikel rata: semburan tidak putus
+    umur[i]=u;
+    pos[i*3]=UJUNG.x+u*u*0.3+Math.sin(i*7.3)*0.05*u;
+    pos[i*3+1]=UJUNG.y+u*u*0.32+Math.sin(i*4.1)*0.04*u;
+    pos[i*3+2]=UJUNG.z-u*1.35;    // selalu ke belakang, menjauhi bodi
   }
   smokeGeo.attributes.position.needsUpdate=true;
+  smokeGeo.attributes.umur.needsUpdate=true;
   camera.position.x=4.2+Math.sin(t*0.35)*0.7;
   camera.lookAt(0,1,0);
   renderer.render(scene,camera);
 }
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+ camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);ukuranAsap();});
 </script></body></html>
