@@ -628,7 +628,7 @@ function pilah(geo,syarat){const idx=geo.index.array,pp=geo.attributes.position,
  const a=geo.clone(),b=geo.clone();a.setIndex(ya);b.setIndex(tidak);return[a,b];}
 const PILIH={'Om Botak':'om','Mbak Galak':'mbak','Kakek Racing':'kakek','Nenek Mabuk':'nenek'};
 const siapa=PILIH[localStorage.getItem('karakterTerpilih')]||'kakek';
-new GLTFLoader().load('models/'+siapa+'-naik-vespa.glb?v=2',gl=>{
+new GLTFLoader().load('models/'+siapa+'-naik-vespa.glb?v=3',gl=>{
  const m=gl.scene,parts={};
  m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();
    if(o.material.metalness!==undefined)o.material.metalness=0.1;parts[o.name]=o;}});
@@ -755,6 +755,20 @@ badan.add(syal.mesh);
 let t=0,last=performance.now(),frames=0,fpsT=performance.now(),dist=0,boost=1;
 const gerak=new GerakVespa();
 addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')boost=boost===1?10:1;});
+function goFullscreen(){
+ const el=document.documentElement;
+ if(!document.fullscreenElement&&el.requestFullscreen)
+  el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}
+goFullscreen();
+addEventListener('pointerdown',goFullscreen,{once:true});
+addEventListener('keydown',goFullscreen,{once:true});
+document.getElementById('fsBtn').addEventListener('click',e=>{
+ e.stopPropagation();
+ if(document.fullscreenElement)document.exitFullscreen();
+ else goFullscreen();});
+document.addEventListener('fullscreenchange',()=>{
+ document.getElementById('fsBtn').style.display=
+  document.fullscreenElement?'none':'block';});
 function loop(now){
  const dt=Math.min(0.05,(now-last)/1000);last=now;t+=dt;
  const speed=gerak.update(dt,boost);dist+=speed*dt;
@@ -820,20 +834,7 @@ function loop(now){
  scene.fog.color.lerp(mood.fog,0.02);
  hemi.color.lerp(mood.hemi,0.02);
  moon.color.lerp(mood.moon,0.02);
- renderer.render(scene,camera);function goFullscreen(){
- const el=document.documentElement;
- if(!document.fullscreenElement&&el.requestFullscreen)
-  el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}
-goFullscreen();
-addEventListener('pointerdown',goFullscreen,{once:true});
-addEventListener('keydown',goFullscreen,{once:true});
-document.getElementById('fsBtn').addEventListener('click',e=>{
- e.stopPropagation();
- if(document.fullscreenElement)document.exitFullscreen();
- else goFullscreen();});
-document.addEventListener('fullscreenchange',()=>{
- document.getElementById('fsBtn').style.display=
-  document.fullscreenElement?'none':'block';});
+ renderer.render(scene,camera);
 requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
