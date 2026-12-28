@@ -718,7 +718,7 @@ class KainXPBD{
     this.prev[j+2]=this.pos[j+2];
     const kibar=Math.sin(waktu*13+i*1.7)*angin*0.6;
     this.pos[j]+=vx+(kibar*0.4)*h*h;
-    this.pos[j+1]+=vy+(-9.81+Math.abs(kibar)*0.55)*h*h;
+    this.pos[j+1]+=vy+(-9.81*0.32+angin*0.22+Math.abs(kibar)*0.55)*h*h;
     this.pos[j+2]+=vz-angin*h*h;
    }
    for(let it=0;it<2;it++)
