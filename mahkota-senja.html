@@ -173,26 +173,66 @@ function loop(t){
 }
 function gambar(t){
  const malam=waktu>=0.62;
+ const senja=!malam&&waktu>0.45;
+ // Langit panoramik: biru Mediterania siang, peach senja, indigo malam.
  const grad=ctx.createLinearGradient(0,0,0,H);
- if(malam){grad.addColorStop(0,'#0d1030');grad.addColorStop(0.7,'#2a1e4a');grad.addColorStop(1,'#4a2a52');}
- else{grad.addColorStop(0,'#7a4a8a');grad.addColorStop(0.55,'#d46a4a');grad.addColorStop(1,'#f2a65a');}
+ if(malam){grad.addColorStop(0,'#241b3a');grad.addColorStop(0.6,'#4b2a63');grad.addColorStop(1,'#315c66');}
+ else if(senja){grad.addColorStop(0,'#a63d2f');grad.addColorStop(0.55,'#e67e45');grad.addColorStop(1,'#f6c177');}
+ else{grad.addColorStop(0,'#62b6e8');grad.addColorStop(0.6,'#a8d8ea');grad.addColorStop(1,'#cde8d2');}
  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
- // matahari/bulan
+ // matahari/bulan dengan bloom lembut
  const sx=W*(0.12+waktu*0.76),sy=210-Math.sin(Math.min(1,waktu/0.62)*Math.PI)*150;
- ctx.fillStyle=malam?'#e8ecff':'#ffd166';
- ctx.beginPath();ctx.arc(malam?W*0.82:sx,malam?70:sy,malam?22:30,0,7);ctx.fill();
+ const mx=malam?W*0.82:sx,my=malam?70:sy;
+ const bloom=ctx.createRadialGradient(mx,my,4,mx,my,90);
+ bloom.addColorStop(0,malam?'rgba(232,236,255,0.85)':'rgba(255,230,160,0.9)');
+ bloom.addColorStop(1,'rgba(255,230,160,0)');
+ ctx.fillStyle=bloom;ctx.fillRect(mx-90,my-90,180,180);
+ ctx.fillStyle=malam?'#e8ecff':'#fff3c4';
+ ctx.beginPath();ctx.arc(mx,my,malam?22:30,0,7);ctx.fill();
+ // gunung berlapis berkabut (parallax)
+ const lapisan=[
+  {par:0.12,dasar:300,tinggi:150,warna:malam?'#3a2a55':senja?'#8a5a72':'#9fc4d4'},
+  {par:0.28,dasar:322,tinggi:110,warna:malam?'#2c1f45':senja?'#6b4a72':'#6e9a8a'},
+  {par:0.5,dasar:342,tinggi:76,warna:malam?'#1e1633':senja?'#4a3049':'#3f6a52'}];
+ for(const L of lapisan){
+  ctx.fillStyle=L.warna;ctx.beginPath();ctx.moveTo(0,L.dasar);
+  for(let x=0;x<=W;x+=40){
+   const wx=x+kamera*L.par;
+   const h=L.tinggi*(0.45+0.55*Math.abs(Math.sin(wx*0.004+L.par*9)));
+   ctx.lineTo(x,L.dasar-h);
+  }
+  ctx.lineTo(W,L.dasar);ctx.closePath();ctx.fill();
+ }
  ctx.save();ctx.translate(-kamera,0);
- // pohon latar
- ctx.fillStyle=malam?'#17102e':'#3a2440';
+ // cemara sempit dan zaitun berdaun lebar
  for(let x=0;x<DUNIA;x+=90){
   const h=110+((x*37)%70);
-  ctx.fillRect(x+38,TANAH-h,10,h);
-  ctx.beginPath();ctx.moveTo(x,TANAH-h+30);ctx.lineTo(x+43,TANAH-h-46);
-  ctx.lineTo(x+86,TANAH-h+30);ctx.fill();
+  if((x/90)%2===0){
+   ctx.fillStyle=malam?'#14231e':'#24483b';
+   ctx.beginPath();ctx.moveTo(x+28,TANAH);ctx.lineTo(x+43,TANAH-h-40);
+   ctx.lineTo(x+58,TANAH);ctx.fill();
+  }else{
+   ctx.fillStyle='#7a4a2b';ctx.fillRect(x+38,TANAH-46,9,46);
+   ctx.fillStyle=malam?'#1e3328':'#6e8f4e';
+   ctx.beginPath();ctx.arc(x+43,TANAH-66,34,0,7);ctx.fill();
+   ctx.fillStyle=malam?'#2a4534':'#8aa85e';
+   ctx.beginPath();ctx.arc(x+30,TANAH-80,20,0,7);ctx.fill();
+  }
  }
- // tanah
- ctx.fillStyle=malam?'#241a38':'#4a3049';ctx.fillRect(0,TANAH,DUNIA,H-TANAH);
- ctx.fillStyle=malam?'#33254d':'#6a4455';ctx.fillRect(0,TANAH,DUNIA,8);
+ // kuil kecil kolom batu kapur di belakang api unggun
+ ctx.fillStyle=malam?'#5a4a63':'#d8c49a';
+ for(let i=0;i<5;i++)ctx.fillRect(API-92+i*42,TANAH-118,13,118);
+ ctx.fillStyle=malam?'#6b4a72':'#b96a32';
+ ctx.beginPath();ctx.moveTo(API-112,TANAH-118);ctx.lineTo(API,TANAH-162);
+ ctx.lineTo(API+112,TANAH-118);ctx.fill();
+ ctx.fillStyle=malam?'#4b2a63':'#a98f68';ctx.fillRect(API-104,TANAH-126,208,10);
+ // strip tanah tipis di tepi air
+ ctx.fillStyle=malam?'#2c2440':senja?'#7a5a43':'#a98f68';
+ ctx.fillRect(0,TANAH,DUNIA,26);
+ ctx.fillStyle=malam?'#4b2a63':senja?'#d18a45':'#d8c49a';
+ ctx.fillRect(0,TANAH,DUNIA,6);
+ ctx.fillStyle=malam?'#191426':'#6e8f4e';
+ for(let x=0;x<DUNIA;x+=26)ctx.fillRect(x+((x*13)%9),TANAH-5,3,6);
  // portal batu
  for(const px of [70,DUNIA-70]){
   ctx.fillStyle='#191426';ctx.fillRect(px-26,TANAH-150,16,150);ctx.fillRect(px+10,TANAH-150,16,150);
@@ -275,6 +315,36 @@ function gambar(t){
  ctx.fillRect(rx-8,TANAH-104,16,8);ctx.fillRect(rx-8,TANAH-110,4,8);
  ctx.fillRect(rx-2,TANAH-112,4,10);ctx.fillRect(rx+4,TANAH-110,4,8);
  ctx.restore();
+ // air besar di bawah dengan refleksi bergelombang
+ const airY=TANAH+26;
+ const gradAir=ctx.createLinearGradient(0,airY,0,H);
+ if(malam){gradAir.addColorStop(0,'#2a1e4a');gradAir.addColorStop(1,'#111522');}
+ else if(senja){gradAir.addColorStop(0,'#a63d2f');gradAir.addColorStop(1,'#5a2e2a');}
+ else{gradAir.addColorStop(0,'#35b8b2');gradAir.addColorStop(1,'#1e7a7d');}
+ ctx.fillStyle=gradAir;ctx.fillRect(0,airY,W,H-airY);
+ // jalur pantulan matahari/bulan
+ ctx.fillStyle=malam?'rgba(232,236,255,0.35)':senja?'rgba(242,155,74,0.55)':'rgba(255,243,196,0.5)';
+ for(let i=0;i<26;i++){
+  const y=airY+4+i*2.2,w=14+((i*37)%46);
+  ctx.fillRect(mx-w/2+Math.sin(t/300+i)*7,y,w,2);
+ }
+ // pantulan api unggun dan portal
+ const apiX=API-kamera;
+ if(apiX>-40&&apiX<W+40){
+  ctx.fillStyle='rgba(255,138,59,0.55)';
+  for(let i=0;i<14;i++)ctx.fillRect(apiX-12+((i*29)%24),airY+3+i*2.6,10+((i*17)%18),2);
+ }
+ if(malam)for(const px of [70-kamera,DUNIA-70-kamera]){
+  if(px<-40||px>W+40)continue;
+  ctx.fillStyle='rgba(217,54,140,0.5)';
+  for(let i=0;i<16;i++)ctx.fillRect(px-10+((i*23)%20),airY+3+i*2.6,12,2);
+ }
+ // kilau riak acak
+ ctx.fillStyle='rgba(255,255,255,0.35)';
+ for(let i=0;i<70;i++){
+  const x=((i*173+t/14)%W),y=airY+3+((i*41)%(H-airY-8));
+  ctx.fillRect(x,y,3,1.6);
+ }
  // kantong koin HUD mini
  ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(12,12,150,34);
  ctx.fillStyle='#ffd166';ctx.font='bold 20px Courier New';
