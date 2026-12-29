@@ -13,7 +13,22 @@
   background:rgba(20,10,40,.55);color:#ffd166;font-size:28px;border:2px solid #ffd16688;
   display:flex;align-items:center;justify-content:center;user-select:none;touch-action:none;z-index:5}
  #kiri{left:14px}#kanan{left:100px}#koin{right:14px;font-size:34px}
+
+ /* paksa-lanskap: di HP potret, game diputar 90 derajat biar full layar */
+ @media (orientation:portrait){
+  body{padding:0}
+  .bungkus{transform:rotate(90deg);transform-origin:center;
+   width:100vh;height:100vw;position:fixed;top:50%;left:50%;
+   margin-left:-50vh;margin-top:-50vw;display:flex;flex-direction:column;
+   justify-content:center}
+  canvas{width:100%;height:auto}
+ }
+ #layarpenuh{position:fixed;top:8px;right:8px;z-index:9;background:#2a1e3fcc;
+  color:#ffd166;border:1px solid #ffd166;border-radius:8px;padding:6px 10px;
+  font:inherit;cursor:pointer}
 </style></head><body>
+<button id="layarpenuh">⛶ Layar Penuh</button>
+<div class="bungkus">
 <div id="wrap">
  <div id="hud">👑 MAHKOTA SENJA<br><span id="info"></span></div>
  <canvas id="game" width="960" height="420"></canvas>
@@ -405,5 +420,14 @@ function gambar(t){
 }
 mulai();
 requestAnimationFrame(loop);
+</script>
+</div>
+<script>
+document.getElementById('layarpenuh').onclick=async()=>{
+ try{await document.documentElement.requestFullscreen();
+  if(screen.orientation&&screen.orientation.lock)
+   await screen.orientation.lock('landscape');
+ }catch(e){}
+};
 </script>
 </body></html>

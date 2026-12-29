@@ -13,7 +13,22 @@
  button{font-family:inherit;font-weight:bold;background:#8a5a2b;color:#fff;
   border:3px solid #5a3d1c;padding:10px 22px;margin:8px;cursor:pointer;font-size:16px}
  button:active{background:#a8733a}
+
+ /* paksa-lanskap: di HP potret, game diputar 90 derajat biar full layar */
+ @media (orientation:portrait){
+  body{padding:0}
+  .bungkus{transform:rotate(90deg);transform-origin:center;
+   width:100vh;height:100vw;position:fixed;top:50%;left:50%;
+   margin-left:-50vh;margin-top:-50vw;display:flex;flex-direction:column;
+   justify-content:center}
+  canvas{width:100%;height:auto}
+ }
+ #layarpenuh{position:fixed;top:8px;right:8px;z-index:9;background:#2a1e3fcc;
+  color:#ffd166;border:1px solid #ffd166;border-radius:8px;padding:6px 10px;
+  font:inherit;cursor:pointer}
 </style></head><body>
+<button id="layarpenuh">⛶ Layar Penuh</button>
+<div class="bungkus">
 <div id="wrap">
  <div id="hud">⚔️ PIXEL STRATEGI — Perang Kerajaan<br>
  <span id="info">Pilih unit biru, lalu tap kotak tujuan.</span></div>
@@ -226,5 +241,14 @@ document.getElementById('akhir').onclick=()=>{
 };
 document.getElementById('ulang').onclick=mulai;
 mulai();
+</script>
+</div>
+<script>
+document.getElementById('layarpenuh').onclick=async()=>{
+ try{await document.documentElement.requestFullscreen();
+  if(screen.orientation&&screen.orientation.lock)
+   await screen.orientation.lock('landscape');
+ }catch(e){}
+};
 </script>
 </body></html>
