@@ -23,7 +23,7 @@
 <script>
 const cv=document.getElementById('game'),ctx=cv.getContext('2d');
 const W=960,H=420,TANAH=350,DUNIA=2600;
-let raja,warga,bayangan,koinJatuh,panah,kelinci,tembok,hari,waktu,kamera,selesai,pesan;
+let raja,warga,bayangan,koinJatuh,panah,kelinci,tembok,hari,waktu,kamera,selesai,pesan,pendamping;
 // waktu 0..1 = satu hari; malam mulai 0.62
 const GUBUK_BUSUR=1150,API=1300;
 function mulai(){
@@ -32,6 +32,10 @@ function mulai(){
  kelinci=Array.from({length:8},()=>({x:300+Math.random()*2000,arah:1,lompat:Math.random()*9}));
  for(let i=0;i<4;i++)warga.push({x:600+i*420+Math.random()*150,jenis:'pengembara',hp:3,cd:0});
  tembok.push({x:API-190,hp:0},{x:API+190,hp:0});
+ // Acuan mod co-op: raja pendamping AI (sampai 8 penguasa), gelombang
+// menguat +12% per penguasa tambahan.
+ pendamping=[{x:API-90,warna:'#2a6a7a',cd:6},{x:API+90,warna:'#7a4a2a',cd:10},
+             {x:API-160,warna:'#4a7a2a',cd:14}];
  hari=1;waktu=0.08;kamera=API-W/2;selesai=false;
  pesan='Jatuhkan koin 🪙 ke pengembara buat merekrut. Beli busur di gubuk kiri api.';
 }
@@ -92,6 +96,16 @@ function loop(t){
   koinJatuh=koinJatuh.filter(k=>!k.dipakai);
   for(const k of koinJatuh)if(k.ambil&&Math.abs(raja.x-k.x)<26){k.dipakai=true;raja.koin++;}
   koinJatuh=koinJatuh.filter(k=>!k.dipakai);
+  // raja pendamping: mengikuti, sesekali menjatuhkan koin bantuan
+  pendamping.forEach((p,i)=>{
+   const tujuan=raja.x+(i-1)*110;
+   if(Math.abs(p.x-tujuan)>30)p.x+=Math.sign(tujuan-p.x)*150*dt;
+   p.cd-=dt;
+   if(p.cd<=0){p.cd=11+i*3;
+    const target=warga.find(w=>w.jenis==='pengembara')||tembok.find(t=>t.hp<24);
+    if(target){p.x=target.x;pakaiKoin(target.x);
+     pesan='Raja pendamping membantu!';}}
+  });
   // warga
   for(const w of warga){
    w.cd-=dt;
@@ -129,7 +143,7 @@ function loop(t){
   // gelombang malam
   if(malam){
    spawnMalam-=dt;
-   const maks=2+hari*2;
+   const maks=Math.round((2+hari*2)*(1+0.12*pendamping.length));
    if(spawnMalam<=0&&bayangan.filter(b=>b.hp>0).length<maks){
     spawnMalam=2.6;
     const sisi=Math.random()<0.5?60:DUNIA-60;
@@ -239,6 +253,15 @@ function gambar(t){
  ctx.fillStyle='#ffd166';
  for(const k of koinJatuh){ctx.beginPath();ctx.arc(k.x,k.y,7,0,7);ctx.fill();
   ctx.fillStyle='#c9932b';ctx.beginPath();ctx.arc(k.x,k.y,4,0,7);ctx.fill();ctx.fillStyle='#ffd166';}
+ // raja pendamping
+ for(const p of pendamping){
+  ctx.fillStyle='#d8d2c8';ctx.fillRect(p.x-24,TANAH-40,48,18);
+  ctx.fillRect(p.x+12,TANAH-58,16,24);
+  ctx.fillRect(p.x-20,TANAH-24,8,24);ctx.fillRect(p.x+12,TANAH-24,8,24);
+  ctx.fillStyle=p.warna;ctx.fillRect(p.x-8,TANAH-74,16,30);
+  ctx.fillStyle='#f2c894';ctx.fillRect(p.x-6,TANAH-90,12,16);
+  ctx.fillStyle='#ffd166';ctx.fillRect(p.x-8,TANAH-100,16,8);
+ }
  // raja berkuda
  const rx=raja.x,arah=raja.arah;
  ctx.fillStyle='#e8e2d8';                       // kuda putih
