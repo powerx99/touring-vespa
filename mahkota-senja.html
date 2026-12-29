@@ -25,17 +25,21 @@ const cv=document.getElementById('game'),ctx=cv.getContext('2d');
 const W=960,H=420,TANAH=350,DUNIA=2600;
 let raja,warga,bayangan,koinJatuh,panah,kelinci,tembok,hari,waktu,kamera,selesai,pesan,pendamping;
 // waktu 0..1 = satu hari; malam mulai 0.62
-const GUBUK_BUSUR=1150,API=1300;
+const GUBUK_BUSUR=1150,GUBUK_PALU=1450,API=1300;
+let peti,pohonTebang,bayar={busur:0,palu:0};
 function mulai(){
  raja={x:API,koin:10,arah:1,stamina:1};
  warga=[];bayangan=[];koinJatuh=[];panah=[];tembok=[];
  kelinci=Array.from({length:8},()=>({x:300+Math.random()*2000,arah:1,lompat:Math.random()*9}));
  for(let i=0;i<4;i++)warga.push({x:600+i*420+Math.random()*150,jenis:'pengembara',hp:3,cd:0});
  tembok.push({x:API-190,hp:0},{x:API+190,hp:0});
+ peti=[{x:420,isi:6},{x:2180,isi:8}];
+ pohonTebang=[{x:820,hidup:true},{x:1780,hidup:true},{x:1980,hidup:true}];
+ bayar={busur:0,palu:0};
  // Acuan mod co-op: raja pendamping AI (sampai 8 penguasa), gelombang
 // menguat +12% per penguasa tambahan.
- pendamping=[{x:API-90,warna:'#2a6a7a',cd:6},{x:API+90,warna:'#7a4a2a',cd:10},
-             {x:API-160,warna:'#4a7a2a',cd:14}];
+ pendamping=[{x:API-90,warna:'#2a6a7a',cd:20},{x:API+90,warna:'#7a4a2a',cd:30},
+             {x:API-160,warna:'#4a7a2a',cd:40}];
  hari=1;waktu=0.08;kamera=API-W/2;selesai=false;
  pesan='Jatuhkan koin 🪙 ke pengembara buat merekrut. Beli busur di gubuk kiri api.';
 }
@@ -65,12 +69,29 @@ function pakaiKoin(x){
  const p=warga.find(w=>w.jenis==='pengembara'&&Math.abs(w.x-x)<46);
  if(p){p.jenis='warga';pesan='Pengembara bergabung jadi warga!';return true;}
  if(Math.abs(x-GUBUK_BUSUR)<60){
+  bayar.busur++;
+  if(bayar.busur<2){pesan='Busur: '+bayar.busur+'/2 koin.';return true;}
+  bayar.busur=0;
   const w=warga.find(w=>w.jenis==='warga');
   if(w){w.jenis='pemburu';pesan='Warga mengambil busur, jadi pemburu!';return true;}
   pesan='Tidak ada warga bebas buat ambil busur.';return false;
  }
+ if(Math.abs(x-GUBUK_PALU)<60){
+  bayar.palu++;
+  if(bayar.palu<2){pesan='Palu: '+bayar.palu+'/2 koin.';return true;}
+  bayar.palu=0;
+  const w=warga.find(w=>w.jenis==='warga');
+  if(w){w.jenis='pembangun';pesan='Warga mengambil palu, jadi pembangun!';return true;}
+  pesan='Tidak ada warga bebas buat ambil palu.';return false;
+ }
+ const pt=pohonTebang.find(p=>p.hidup&&Math.abs(p.x-x)<50);
+ if(pt){pt.hidup=false;raja.koin=Math.min(20,raja.koin+2);
+  pesan='Pohon ditandai, ditebang pembangun. +2 koin, ruang terbuka.';return true;}
  const t=tembok.find(t=>Math.abs(t.x-x)<56&&t.hp<24);
- if(t){t.hp=Math.min(24,t.hp+8);pesan='Tembok dibangun/diperbaiki. HP '+t.hp;return true;}
+ if(t){t.bayar=(t.bayar||0)+1;
+  if(t.bayar<3){pesan='Tembok: '+t.bayar+'/3 koin.';return true;}
+  t.bayar=0;t.hp=Math.min(24,t.hp+8);
+  pesan='Pembangun mengerjakan tembok. HP '+t.hp;return true;}
  return false;
 }
 let t0=performance.now(),spawnMalam=0;
@@ -79,7 +100,9 @@ function loop(t){
  const dt=Math.min(0.05,(t-t0)/1000);t0=t;
  if(!selesai){
   waktu+=dt/75;                       // satu hari 75 detik
-  if(waktu>=1){waktu=0;hari++;pesan='Pagi hari ke-'+hari+'. Selamat! Rekrut dan bangun lagi.';}
+  if(waktu>=1){waktu=0;hari++;
+   if(warga.length<12)warga.push({x:300+Math.random()*2000,jenis:'pengembara',hp:3,cd:0});
+   pesan='Pagi hari ke-'+hari+'. Pengembara baru datang ke hutan.';}
   const malam=waktu>=0.62;
   // gerak raja
   const gerak=(tombol['d']||tombol['arrowright']?1:0)-(tombol['a']||tombol['arrowleft']?1:0);
@@ -101,11 +124,24 @@ function loop(t){
    const tujuan=raja.x+(i-1)*110;
    if(Math.abs(p.x-tujuan)>30)p.x+=Math.sign(tujuan-p.x)*150*dt;
    p.cd-=dt;
-   if(p.cd<=0){p.cd=11+i*3;
+   if(p.cd<=0){
     const target=warga.find(w=>w.jenis==='pengembara')||tembok.find(t=>t.hp<24);
-    if(target){p.x=target.x;pakaiKoin(target.x);
-     pesan='Raja pendamping membantu!';}}
+    if(target){
+     if(Math.abs(p.x-target.x)>36)p.x+=Math.sign(target.x-p.x)*170*dt;
+     else{p.cd=30;pakaiKoin(target.x);pesan='Raja pendamping membantu!';}
+    }else p.cd=8;
+   }
   });
+  for(const p of peti)if(p.isi>0&&Math.abs(raja.x-p.x)<34){
+   raja.koin=Math.min(20,raja.koin+p.isi);pesan='Peti dibuka! +'+p.isi+' koin.';p.isi=0;}
+  // pekerja pulang saat senja, pembangun memperbaiki tembok
+  for(const w of warga)if(w.jenis==='pembangun'){
+   const t=tembok.filter(t=>t.hp>0&&t.hp<24)
+     .sort((a,b)=>Math.abs(a.x-w.x)-Math.abs(b.x-w.x))[0];
+   if(t&&Math.abs(w.x-t.x)>26)w.x+=Math.sign(t.x-w.x)*66*dt;
+   else if(t&&w.cd<=0){w.cd=2;t.hp=Math.min(24,t.hp+1);}
+   else if(Math.abs(w.x-API)>40)w.x+=Math.sign(API-w.x)*50*dt;
+  }
   // warga
   for(const w of warga){
    w.cd-=dt;
@@ -134,7 +170,7 @@ function loop(t){
    const tg=p.target;
    if(tg&&tg.hp!==0&&Math.abs(p.x-tg.x)<18&&p.y>TANAH-64){
     p.kena=true;
-    if(bayangan.includes(tg)){tg.hp--;if(tg.hp<=0){raja.koin+=2;pesan='Bayangan tumbang! +2 koin.';}}
+    if(bayangan.includes(tg)){tg.hp--;if(tg.hp<=0){raja.koin=Math.min(20,raja.koin+2);pesan='Bayangan tumbang! +2 koin.';}}
     else{tg.x=200+Math.random()*2200;raja.koin+=1;pesan='Kelinci kena! +1 koin.';}
    }
    if(p.y>TANAH)p.kena=true;
@@ -252,6 +288,23 @@ function gambar(t){
  ctx.lineTo(GUBUK_BUSUR,TANAH-102);ctx.lineTo(GUBUK_BUSUR+38,TANAH-64);ctx.fill();
  ctx.strokeStyle='#e8dcc0';ctx.lineWidth=4;
  ctx.beginPath();ctx.arc(GUBUK_BUSUR,TANAH-34,16,-1.2,1.2);ctx.stroke();
+ // gubuk palu
+ ctx.fillStyle='#6b4a2f';ctx.fillRect(GUBUK_PALU-30,TANAH-64,60,64);
+ ctx.fillStyle='#4a2f1c';ctx.beginPath();ctx.moveTo(GUBUK_PALU-38,TANAH-64);
+ ctx.lineTo(GUBUK_PALU,TANAH-102);ctx.lineTo(GUBUK_PALU+38,TANAH-64);ctx.fill();
+ ctx.fillStyle='#c9c9d4';ctx.fillRect(GUBUK_PALU-14,TANAH-46,28,12);
+ ctx.fillStyle='#8a5a2b';ctx.fillRect(GUBUK_PALU-3,TANAH-36,6,22);
+ // peti koin
+ for(const p of peti)if(p.isi>0){
+  ctx.fillStyle='#7a4a2b';ctx.fillRect(p.x-18,TANAH-26,36,26);
+  ctx.fillStyle='#ffd166';ctx.fillRect(p.x-18,TANAH-30,36,8);ctx.fillRect(p.x-4,TANAH-22,8,10);
+ }
+ // pohon bisa ditebang
+ for(const p of pohonTebang)if(p.hidup){
+  ctx.fillStyle='#5a3d24';ctx.fillRect(p.x-6,TANAH-70,12,70);
+  ctx.fillStyle=malam?'#1e3328':'#3f7d3a';
+  ctx.beginPath();ctx.arc(p.x,TANAH-96,36,0,7);ctx.fill();
+ }
  // tembok
  for(const tm of tembok){
   if(tm.hp<=0){ctx.fillStyle='#5a4632';ctx.fillRect(tm.x-20,TANAH-8,40,8);continue;}
@@ -269,7 +322,7 @@ function gambar(t){
  }
  // warga
  for(const w of warga){
-  const warna=w.jenis==='pemburu'?'#3fae6a':w.jenis==='warga'?'#d4a03b':'#9a8a7a';
+  const warna=w.jenis==='pemburu'?'#3fae6a':w.jenis==='pembangun'?'#d46a3b':w.jenis==='warga'?'#d4a03b':'#9a8a7a';
   ctx.fillStyle=warna;ctx.fillRect(w.x-7,TANAH-34,14,24);
   ctx.fillStyle='#f2c894';ctx.fillRect(w.x-6,TANAH-48,12,14);
   if(w.jenis==='pemburu'){ctx.strokeStyle='#8a5a2b';ctx.lineWidth=3;
