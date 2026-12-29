@@ -14,20 +14,22 @@
   display:flex;align-items:center;justify-content:center;user-select:none;touch-action:none;z-index:5}
  #kiri{left:14px}#kanan{left:100px}#koin{right:14px;font-size:34px}
 
- /* paksa-lanskap: di HP potret, game diputar 90 derajat biar full layar */
+ #putar{display:none}
  @media (orientation:portrait){
-  body{padding:0}
-  .bungkus{transform:rotate(90deg);transform-origin:center;
-   width:100vh;height:100vw;position:fixed;top:50%;left:50%;
-   margin-left:-50vh;margin-top:-50vw;display:flex;flex-direction:column;
-   justify-content:center}
-  canvas{width:100%;height:auto}
+  .bungkus{display:none}
+  #putar{display:flex;position:fixed;inset:0;background:#17122b;z-index:20;
+   flex-direction:column;align-items:center;justify-content:center;gap:18px;
+   color:#ffd166;font-size:20px;text-align:center;padding:24px}
+  #putar .hp{font-size:84px;animation:putarhp 1.6s ease-in-out infinite;
+   image-rendering:pixelated}
+  @keyframes putarhp{0%,20%{transform:rotate(0)}55%,100%{transform:rotate(90deg)}}
  }
  #layarpenuh{position:fixed;top:8px;right:8px;z-index:9;background:#2a1e3fcc;
   color:#ffd166;border:1px solid #ffd166;border-radius:8px;padding:6px 10px;
   font:inherit;cursor:pointer}
 </style></head><body>
 <button id="layarpenuh">⛶ Layar Penuh</button>
+<div id="putar"><div class="hp">📱</div><div>Putar HP jadi lanskap<br>buat main full layar</div></div>
 <div class="bungkus">
 <div id="wrap">
  <div id="hud">👑 MAHKOTA SENJA<br><span id="info"></span></div>
