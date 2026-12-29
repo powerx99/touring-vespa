@@ -53,8 +53,7 @@ function mulai(){
  bayar={busur:0,palu:0};
  // Acuan mod co-op: raja pendamping AI (sampai 8 penguasa), gelombang
 // menguat +12% per penguasa tambahan.
- pendamping=[{x:API-90,warna:'#2a6a7a',cd:20},{x:API+90,warna:'#7a4a2a',cd:30},
-             {x:API-160,warna:'#4a7a2a',cd:40}];
+ pendamping=[]; // raja cuma satu, keputusan mas
  hari=1;waktu=0.08;kamera=API-W/2;selesai=false;
  pesan='Jatuhkan koin 🪙 ke pengembara buat merekrut. Beli busur di gubuk kiri api.';
 }
@@ -194,7 +193,7 @@ function loop(t){
   // gelombang malam
   if(malam){
    spawnMalam-=dt;
-   const maks=Math.round((2+hari*2)*(1+0.12*pendamping.length));
+   const maks=2+hari*2;
    if(spawnMalam<=0&&bayangan.filter(b=>b.hp>0).length<maks){
     spawnMalam=2.6;
     const sisi=Math.random()<0.5?60:DUNIA-60;
