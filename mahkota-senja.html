@@ -8,7 +8,7 @@
  #wrap{display:flex;flex-direction:column;align-items:center;height:100%}
  #hud{padding:8px;text-align:center;font-weight:bold}
  #info{color:#ffd166;min-height:20px}
- canvas{image-rendering:pixelated;max-width:98vw;border:4px solid #3a2a4a;touch-action:none}
+ canvas{width:100vw;height:100vh;object-fit:contain;display:block;image-rendering:pixelated;touch-action:none}
  .btn{position:fixed;bottom:16px;width:70px;height:70px;border-radius:50%;
   background:rgba(20,10,40,.55);color:#ffd166;font-size:28px;border:2px solid #ffd16688;
   display:flex;align-items:center;justify-content:center;user-select:none;touch-action:none;z-index:5}
@@ -32,7 +32,7 @@
 <div id="putar"><div class="hp">📱</div><div>Putar HP jadi lanskap<br>buat main full layar</div></div>
 <div class="bungkus">
 <div id="wrap">
- <div id="hud">👑 MAHKOTA SENJA<br><span id="info"></span></div>
+ <div id="hud" style="display:none"><span id="info"></span></div>
  <canvas id="game" width="960" height="420"></canvas>
 </div>
 <div class="btn" id="kiri">◀</div><div class="btn" id="kanan">▶</div>

@@ -8,8 +8,7 @@
  #wrap{display:flex;flex-direction:column;align-items:center;height:100%}
  #hud{padding:8px;text-align:center;font-weight:bold}
  #info{min-height:22px;color:#ffd166}
- canvas{image-rendering:pixelated;background:#2e5d33;touch-action:none;
-  border:4px solid #5a4632;max-width:96vw}
+ canvas{width:100vw;height:100vh;object-fit:contain;display:block;image-rendering:pixelated;touch-action:none}
  button{font-family:inherit;font-weight:bold;background:#8a5a2b;color:#fff;
   border:3px solid #5a3d1c;padding:10px 22px;margin:8px;cursor:pointer;font-size:16px}
  button:active{background:#a8733a}
@@ -32,8 +31,7 @@
 <div id="putar"><div class="hp">📱</div><div>Putar HP jadi lanskap<br>buat main full layar</div></div>
 <div class="bungkus">
 <div id="wrap">
- <div id="hud">⚔️ PIXEL STRATEGI — Perang Kerajaan<br>
- <span id="info">Pilih unit biru, lalu tap kotak tujuan.</span></div>
+ <div id="hud" style="display:none"><span id="info"></span></div>
  <canvas id="game" width="480" height="480"></canvas>
  <div><button id="akhir">AKHIRI GILIRAN</button>
  <button id="ulang">MAIN LAGI</button></div>
