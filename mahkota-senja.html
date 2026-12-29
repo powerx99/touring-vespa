@@ -241,6 +241,15 @@ function gambar(t){
  ctx.fillStyle=bloom;ctx.fillRect(mx-90,my-90,180,180);
  ctx.fillStyle=malam?'#e8ecff':'#fff3c4';
  ctx.beginPath();ctx.arc(mx,my,malam?22:30,0,7);ctx.fill();
+ // awan pixel besar memenuhi langit
+ for(let i=0;i<14;i++){
+  const cx=((i*331-kamera*0.08+t/90)%(W+420))-210,cy=26+(i%4)*44;
+  ctx.fillStyle=malam?'rgba(74,58,99,0.75)':senja?'rgba(246,193,177,0.8)':'rgba(255,255,255,0.85)';
+  for(const [ox,oy,r] of [[0,0,46],[44,8,36],[-46,10,34],[88,16,26],[-88,18,24]]){
+   ctx.beginPath();ctx.arc(cx+ox,cy+oy,r,0,7);ctx.fill();
+  }
+  ctx.fillRect(cx-104,cy+6,208,26);
+ }
  // gunung berlapis berkabut (parallax)
  const lapisan=[
   {par:0.12,dasar:300,tinggi:150,warna:malam?'#3a2a55':senja?'#8a5a72':'#9fc4d4'},
@@ -271,13 +280,48 @@ function gambar(t){
    ctx.beginPath();ctx.arc(x+30,TANAH-80,20,0,7);ctx.fill();
   }
  }
- // kuil kecil kolom batu kapur di belakang api unggun
- ctx.fillStyle=malam?'#5a4a63':'#d8c49a';
- for(let i=0;i<5;i++)ctx.fillRect(API-92+i*42,TANAH-118,13,118);
- ctx.fillStyle=malam?'#6b4a72':'#b96a32';
- ctx.beginPath();ctx.moveTo(API-112,TANAH-118);ctx.lineTo(API,TANAH-162);
- ctx.lineTo(API+112,TANAH-118);ctx.fill();
- ctx.fillStyle=malam?'#4b2a63':'#a98f68';ctx.fillRect(API-104,TANAH-126,208,10);
+ // balai kota pixel besar di belakang api unggun
+ const kayu=malam?'#3d2c33':'#6b4a2f',kayu2=malam?'#2c1f28':'#54381f',
+ atap=malam?'#4b2a63':'#8a4a2f',batu=malam?'#5a4a63':'#a98f68';
+ ctx.fillStyle=kayu;ctx.fillRect(API-120,TANAH-150,240,150);
+ ctx.fillStyle=kayu2;
+ for(let x=API-120;x<API+120;x+=24)ctx.fillRect(x,TANAH-150,4,150);
+ ctx.fillStyle=atap;
+ ctx.beginPath();ctx.moveTo(API-140,TANAH-150);ctx.lineTo(API,TANAH-246);
+ ctx.lineTo(API+140,TANAH-150);ctx.fill();
+ ctx.fillStyle=kayu;ctx.fillRect(API-34,TANAH-238,68,96);
+ ctx.fillStyle=atap;
+ ctx.beginPath();ctx.moveTo(API-46,TANAH-238);ctx.lineTo(API,TANAH-306);
+ ctx.lineTo(API+46,TANAH-238);ctx.fill();
+ ctx.fillStyle='#ffd166';ctx.fillRect(API-3,TANAH-330,6,26);
+ ctx.beginPath();ctx.moveTo(API+3,TANAH-330);ctx.lineTo(API+34,TANAH-320);
+ ctx.lineTo(API+3,TANAH-310);ctx.fill();
+ // jendela menyala dan pintu
+ ctx.fillStyle=malam||senja?'#ffca7a':'#bfe3ea';
+ for(const [wx,wy] of [[-92,-120],[-52,-120],[52,-120],[92,-120],[-72,-70],[72,-70],[0,-206]])
+  ctx.fillRect(API+wx-11,TANAH+wy,22,30);
+ ctx.fillStyle='#2c1a10';ctx.fillRect(API-24,TANAH-64,48,64);
+ ctx.fillStyle=batu;ctx.fillRect(API-130,TANAH-14,260,14);
+ // menara jaga dua sisi
+ for(const mx of [API-300,API+300]){
+  ctx.fillStyle=kayu;ctx.fillRect(mx-34,TANAH-168,68,168);
+  ctx.fillStyle=kayu2;ctx.fillRect(mx-34,TANAH-168,8,168);ctx.fillRect(mx+26,TANAH-168,8,168);
+  ctx.fillStyle=atap;
+  ctx.beginPath();ctx.moveTo(mx-48,TANAH-168);ctx.lineTo(mx,TANAH-232);
+  ctx.lineTo(mx+48,TANAH-168);ctx.fill();
+  ctx.fillStyle=malam||senja?'#ffca7a':'#bfe3ea';ctx.fillRect(mx-12,TANAH-150,24,32);
+  ctx.fillStyle='#2c1a10';ctx.fillRect(mx-16,TANAH-52,32,52);
+ }
+ // rumah-rumah kecil
+ for(const hx of [API-520,API+520,API-760,API+760]){
+  ctx.fillStyle=kayu;ctx.fillRect(hx-52,TANAH-84,104,84);
+  ctx.fillStyle=atap;
+  ctx.beginPath();ctx.moveTo(hx-64,TANAH-84);ctx.lineTo(hx,TANAH-140);
+  ctx.lineTo(hx+64,TANAH-84);ctx.fill();
+  ctx.fillStyle=malam||senja?'#ffca7a':'#bfe3ea';
+  ctx.fillRect(hx-34,TANAH-62,20,24);ctx.fillRect(hx+14,TANAH-62,20,24);
+  ctx.fillStyle='#2c1a10';ctx.fillRect(hx-12,TANAH-46,24,46);
+ }
  // strip tanah tipis di tepi air
  ctx.fillStyle=malam?'#2c2440':senja?'#7a5a43':'#a98f68';
  ctx.fillRect(0,TANAH,DUNIA,26);
@@ -408,6 +452,18 @@ function gambar(t){
   ctx.fillStyle='rgba(217,54,140,0.5)';
   for(let i=0;i<16;i++)ctx.fillRect(px-10+((i*23)%20),airY+3+i*2.6,12,2);
  }
+ // refleksi balai kota dan menara di air
+ ctx.globalAlpha=0.28;
+ const pusatX=API-kamera;
+ ctx.fillStyle=malam?'#4b2a63':'#6b4a2f';
+ ctx.fillRect(pusatX-120,airY+4,240,52);
+ ctx.beginPath();ctx.moveTo(pusatX-140,airY+4);ctx.lineTo(pusatX,airY+58);
+ ctx.lineTo(pusatX+140,airY+4);ctx.fill();
+ for(const mx of [pusatX-300,pusatX+300])ctx.fillRect(mx-34,airY+4,68,44);
+ ctx.globalAlpha=1;
+ ctx.fillStyle='rgba(255,202,122,0.5)';
+ for(let i=0;i<20;i++)
+  ctx.fillRect(pusatX-100+((i*53)%200),airY+8+((i*29)%40),8,2);
  // kilau riak acak
  ctx.fillStyle='rgba(255,255,255,0.35)';
  for(let i=0;i<70;i++){
