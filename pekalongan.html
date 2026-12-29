@@ -198,7 +198,7 @@ function diDalamRumah(x,z,margin){
   new THREE.MeshLambertMaterial({color:0x3d5c3a,flatShading:true}),titik.length);
  titik.forEach((t,i)=>{
   // Tiang/kanopi yang jatuh di dalam rumah disembunyikan (skala 0).
-  const tiangDiRumah=diDalamRumah(t.x,t.z,0.5);
+  const tiangDiRumah=diDalamRumah(t.x,t.z,0.5)||jarakKeJalan(t.x,t.z)<2.8;
   m.compose(v.set(t.x,4,t.z),q.identity(),
    tiangDiRumah?sc.set(0,0,0):sc.set(1,1,1));
   tiang.setMatrixAt(i,m);
