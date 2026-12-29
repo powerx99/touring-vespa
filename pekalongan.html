@@ -150,16 +150,30 @@ data.buildings.forEach((b,i)=>{
 });
 scene.add(atap);
 
-// pohon acak di lahan kosong
+// Pohon hanya di lahan kosong: tidak di dalam rumah, tidak di badan jalan.
+function diDalamRumah(x,z,margin){
+ for(const L of lingkaranRumah){
+  const dx=x-L.x,dz=z-L.z;
+  if(dx*dx+dz*dz>900)continue;
+  const cos=Math.cos(-L.sudut),sin=Math.sin(-L.sudut);
+  const lx=dx*cos-dz*sin,lz=dx*sin+dz*cos;
+  if(Math.abs(lx)<L.w+margin&&Math.abs(lz)<L.d+margin)return true;
+ }
+ return false;
+}
 {
  const pohon=new THREE.InstancedMesh(new THREE.SphereGeometry(2.4,8,6),
   new THREE.MeshLambertMaterial({color:0x33503a,flatShading:true}),260);
  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
- for(let i=0;i<260;i++){
+ let terpasang=0,percobaan=0;
+ while(terpasang<260&&percobaan<4000){
+  percobaan++;
   const x=(rnd()-0.62)*620,z=(rnd()-0.32)*620,s=0.8+rnd()*1.3;
+  if(diDalamRumah(x,z,2.5)||jarakKeJalan(x,z)<6)continue;
   m.compose(v.set(x,3.2*s,z),q.identity(),sc.set(s,s*0.75,s));
-  pohon.setMatrixAt(i,m);
+  pohon.setMatrixAt(terpasang++,m);
  }
+ pohon.count=terpasang;
  scene.add(pohon);
 }
 
@@ -183,10 +197,21 @@ scene.add(atap);
  const kanopi=new THREE.InstancedMesh(new THREE.SphereGeometry(2.6,8,6),
   new THREE.MeshLambertMaterial({color:0x3d5c3a,flatShading:true}),titik.length);
  titik.forEach((t,i)=>{
-  m.compose(v.set(t.x,4,t.z),q.identity(),sc.set(1,1,1));
+  // Tiang/kanopi yang jatuh di dalam rumah disembunyikan (skala 0).
+  const tiangDiRumah=diDalamRumah(t.x,t.z,0.5);
+  m.compose(v.set(t.x,4,t.z),q.identity(),
+   tiangDiRumah?sc.set(0,0,0):sc.set(1,1,1));
   tiang.setMatrixAt(i,m);
   const s=0.8+((i*53)%10)/14;
-  m.compose(v.set(t.x+5,3.4*s,t.z+3),q.identity(),sc.set(s,s*0.75,s));
+  // Kanopi dicarikan tempat kosong di sekitar tiang, bukan di rumah/jalan.
+  let kx=t.x+5,kz=t.z+3,ketemu=false;
+  for(const [ox,oz] of [[5,3],[-5,3],[5,-3],[-5,-3],[0,6],[0,-6],[7,0],[-7,0]]){
+   if(!diDalamRumah(t.x+ox,t.z+oz,1.5)&&jarakKeJalan(t.x+ox,t.z+oz)>=5){
+    kx=t.x+ox;kz=t.z+oz;ketemu=true;break;
+   }
+  }
+  m.compose(v.set(kx,3.4*s,kz),q.identity(),
+   ketemu?sc.set(s,s*0.75,s):sc.set(0,0,0));
   kanopi.setMatrixAt(i,m);
  });
  scene.add(tiang,kanopi);
