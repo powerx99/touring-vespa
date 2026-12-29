@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mahkota Senja — Strategi Pixel</title>
+<style>
+ html,body{margin:0;height:100%;background:#140f24;color:#f5eeda;
+  font-family:'Courier New',monospace;overflow:hidden}
+ #wrap{display:flex;flex-direction:column;align-items:center;height:100%}
+ #hud{padding:8px;text-align:center;font-weight:bold}
+ #info{color:#ffd166;min-height:20px}
+ canvas{image-rendering:pixelated;max-width:98vw;border:4px solid #3a2a4a;touch-action:none}
+ .btn{position:fixed;bottom:16px;width:70px;height:70px;border-radius:50%;
+  background:rgba(20,10,40,.55);color:#ffd166;font-size:28px;border:2px solid #ffd16688;
+  display:flex;align-items:center;justify-content:center;user-select:none;touch-action:none;z-index:5}
+ #kiri{left:14px}#kanan{left:100px}#koin{right:14px;font-size:34px}
+</style></head><body>
+<div id="wrap">
+ <div id="hud">👑 MAHKOTA SENJA<br><span id="info"></span></div>
+ <canvas id="game" width="960" height="420"></canvas>
+</div>
+<div class="btn" id="kiri">◀</div><div class="btn" id="kanan">▶</div>
+<div class="btn" id="koin">🪙</div>
+<script>
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const W=960,H=420,TANAH=350,DUNIA=2600;
+let raja,warga,bayangan,koinJatuh,panah,kelinci,tembok,hari,waktu,kamera,selesai,pesan;
+// waktu 0..1 = satu hari; malam mulai 0.62
+const GUBUK_BUSUR=1150,API=1300;
+function mulai(){
+ raja={x:API,koin:10,arah:1,stamina:1};
+ warga=[];bayangan=[];koinJatuh=[];panah=[];tembok=[];
+ kelinci=Array.from({length:8},()=>({x:300+Math.random()*2000,arah:1,lompat:Math.random()*9}));
+ for(let i=0;i<4;i++)warga.push({x:600+i*420+Math.random()*150,jenis:'pengembara',hp:3,cd:0});
+ tembok.push({x:API-190,hp:0},{x:API+190,hp:0});
+ hari=1;waktu=0.08;kamera=API-W/2;selesai=false;
+ pesan='Jatuhkan koin 🪙 ke pengembara buat merekrut. Beli busur di gubuk kiri api.';
+}
+function info(){document.getElementById('info').textContent=
+ 'Hari '+hari+' · '+(waktu<0.62?'☀️ Siang':'🌙 MALAM')+
+ ' · 🪙 '+raja.koin+' · Warga '+warga.filter(w=>w.jenis!=='pengembara').length+
+ ' · '+pesan;}
+const tombol={};
+addEventListener('keydown',e=>{tombol[e.key.toLowerCase()]=true;
+ if(e.key===' ')jatuhKoin();});
+addEventListener('keyup',e=>tombol[e.key.toLowerCase()]=false);
+for(const [id,k] of [['kiri','a'],['kanan','d']]){
+ const el=document.getElementById(id);
+ el.addEventListener('pointerdown',e=>{e.preventDefault();tombol[k]=true;});
+ el.addEventListener('pointerup',()=>tombol[k]=false);
+ el.addEventListener('pointerleave',()=>tombol[k]=false);
+}
+document.getElementById('koin').addEventListener('pointerdown',e=>{
+ e.preventDefault();jatuhKoin();});
+function jatuhKoin(){
+ if(selesai||raja.koin<=0){if(raja.koin<=0)pesan='Koin habis! Pemburu harus berburu dulu.';return;}
+ raja.koin--;
+ koinJatuh.push({x:raja.x+raja.arah*14,y:TANAH-46,vy:0});
+}
+function pakaiKoin(x){
+ // prioritas: rekrut pengembara dekat, beli busur, bangun tembok
+ const p=warga.find(w=>w.jenis==='pengembara'&&Math.abs(w.x-x)<46);
+ if(p){p.jenis='warga';pesan='Pengembara bergabung jadi warga!';return true;}
+ if(Math.abs(x-GUBUK_BUSUR)<60){
+  const w=warga.find(w=>w.jenis==='warga');
+  if(w){w.jenis='pemburu';pesan='Warga mengambil busur, jadi pemburu!';return true;}
+  pesan='Tidak ada warga bebas buat ambil busur.';return false;
+ }
+ const t=tembok.find(t=>Math.abs(t.x-x)<56&&t.hp<24);
+ if(t){t.hp=Math.min(24,t.hp+8);pesan='Tembok dibangun/diperbaiki. HP '+t.hp;return true;}
+ return false;
+}
+let t0=performance.now(),spawnMalam=0;
+function loop(t){
+ requestAnimationFrame(loop);
+ const dt=Math.min(0.05,(t-t0)/1000);t0=t;
+ if(!selesai){
+  waktu+=dt/75;                       // satu hari 75 detik
+  if(waktu>=1){waktu=0;hari++;pesan='Pagi hari ke-'+hari+'. Selamat! Rekrut dan bangun lagi.';}
+  const malam=waktu>=0.62;
+  // gerak raja
+  const gerak=(tombol['d']||tombol['arrowright']?1:0)-(tombol['a']||tombol['arrowleft']?1:0);
+  if(gerak){raja.arah=gerak;
+   const cepat=raja.stamina>0.25?215:120;
+   raja.x=Math.max(40,Math.min(DUNIA-40,raja.x+gerak*cepat*dt));
+   raja.stamina=Math.max(0,raja.stamina-dt*0.08);
+  }else raja.stamina=Math.min(1,raja.stamina+dt*0.15);
+  // koin jatuh
+  for(const k of koinJatuh){
+   if(k.y<TANAH-6){k.vy+=900*dt;k.y+=k.vy*dt;}
+   else if(!k.dipakai){k.dipakai=pakaiKoin(k.x);if(!k.dipakai)k.ambil=true;}
+  }
+  koinJatuh=koinJatuh.filter(k=>!k.dipakai);
+  for(const k of koinJatuh)if(k.ambil&&Math.abs(raja.x-k.x)<26){k.dipakai=true;raja.koin++;}
+  koinJatuh=koinJatuh.filter(k=>!k.dipakai);
+  // warga
+  for(const w of warga){
+   w.cd-=dt;
+   if(w.jenis==='pengembara'){w.x+=Math.sin(t/2400+w.x)*8*dt;}
+   if(w.jenis==='warga'){ // jalan ke gubuk busur / api
+    const tujuan=GUBUK_BUSUR;
+    if(Math.abs(w.x-tujuan)>30)w.x+=Math.sign(tujuan-w.x)*55*dt;
+   }
+   if(w.jenis==='pemburu'){
+    const posJaga=API+(w.x<API?-150:150);
+    const target=malam?bayangan.filter(b=>b.hp>0)
+      .sort((a,b)=>Math.abs(a.x-w.x)-Math.abs(b.x-w.x))[0]
+      :kelinci.sort((a,b)=>Math.abs(a.x-w.x)-Math.abs(b.x-w.x))[0];
+    if(target&&Math.abs(target.x-w.x)<260){
+     if(w.cd<=0){w.cd=1.1;
+      panah.push({x:w.x,y:TANAH-42,vx:Math.sign(target.x-w.x)*330,vy:-120,target});}
+    }else if(Math.abs(w.x-posJaga)>24)w.x+=Math.sign(posJaga-w.x)*70*dt;
+   }
+  }
+  // kelinci
+  for(const k of kelinci){k.lompat+=dt*7;k.x+=k.arah*26*dt;
+   if(k.x<120||k.x>DUNIA-120)k.arah*=-1;}
+  // panah
+  for(const p of panah){
+   p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;
+   const tg=p.target;
+   if(tg&&tg.hp!==0&&Math.abs(p.x-tg.x)<18&&p.y>TANAH-64){
+    p.kena=true;
+    if(bayangan.includes(tg)){tg.hp--;if(tg.hp<=0){raja.koin+=2;pesan='Bayangan tumbang! +2 koin.';}}
+    else{tg.x=200+Math.random()*2200;raja.koin+=1;pesan='Kelinci kena! +1 koin.';}
+   }
+   if(p.y>TANAH)p.kena=true;
+  }
+  panah=panah.filter(p=>!p.kena);
+  // gelombang malam
+  if(malam){
+   spawnMalam-=dt;
+   const maks=2+hari*2;
+   if(spawnMalam<=0&&bayangan.filter(b=>b.hp>0).length<maks){
+    spawnMalam=2.6;
+    const sisi=Math.random()<0.5?60:DUNIA-60;
+    bayangan.push({x:sisi,hp:2+Math.floor(hari/2),cd:0});
+   }
+  }
+  for(const b of bayangan){
+   if(b.hp<=0)continue;
+   b.cd-=dt;
+   const arah=Math.sign(API-b.x);
+   const t=tembok.find(t=>t.hp>0&&Math.abs(t.x-b.x)<26);
+   const w=warga.find(w=>w.jenis!=='pengembara'&&Math.abs(w.x-b.x)<22);
+   if(t){if(b.cd<=0){b.cd=0.9;t.hp-=2;pesan='Tembok dipukul bayangan! HP '+Math.max(0,t.hp);}}
+   else if(w){if(b.cd<=0){b.cd=0.9;w.jenis='pengembara';pesan='Warga ketakutan, alatnya jatuh!';}}
+   else if(Math.abs(raja.x-b.x)<30){
+    if(raja.koin>0){raja.koin=Math.max(0,raja.koin-3);b.x+=arah*-160;
+     pesan='Bayangan mencuri koinmu!';}
+    else{selesai=true;pesan='👑 Mahkota jatuh... Kerajaan runtuh di hari '+hari+'. Refresh buat main lagi.';}
+   }
+   else b.x+=arah*(52+hari*3)*dt;
+  }
+  bayangan=bayangan.filter(b=>b.hp>0||malam);
+ }
+ kamera+=((raja.x-W/2)-kamera)*0.07;
+ kamera=Math.max(0,Math.min(DUNIA-W,kamera));
+ gambar(t);info();
+}
+function gambar(t){
+ const malam=waktu>=0.62;
+ const grad=ctx.createLinearGradient(0,0,0,H);
+ if(malam){grad.addColorStop(0,'#0d1030');grad.addColorStop(0.7,'#2a1e4a');grad.addColorStop(1,'#4a2a52');}
+ else{grad.addColorStop(0,'#7a4a8a');grad.addColorStop(0.55,'#d46a4a');grad.addColorStop(1,'#f2a65a');}
+ ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ // matahari/bulan
+ const sx=W*(0.12+waktu*0.76),sy=210-Math.sin(Math.min(1,waktu/0.62)*Math.PI)*150;
+ ctx.fillStyle=malam?'#e8ecff':'#ffd166';
+ ctx.beginPath();ctx.arc(malam?W*0.82:sx,malam?70:sy,malam?22:30,0,7);ctx.fill();
+ ctx.save();ctx.translate(-kamera,0);
+ // pohon latar
+ ctx.fillStyle=malam?'#17102e':'#3a2440';
+ for(let x=0;x<DUNIA;x+=90){
+  const h=110+((x*37)%70);
+  ctx.fillRect(x+38,TANAH-h,10,h);
+  ctx.beginPath();ctx.moveTo(x,TANAH-h+30);ctx.lineTo(x+43,TANAH-h-46);
+  ctx.lineTo(x+86,TANAH-h+30);ctx.fill();
+ }
+ // tanah
+ ctx.fillStyle=malam?'#241a38':'#4a3049';ctx.fillRect(0,TANAH,DUNIA,H-TANAH);
+ ctx.fillStyle=malam?'#33254d':'#6a4455';ctx.fillRect(0,TANAH,DUNIA,8);
+ // portal batu
+ for(const px of [70,DUNIA-70]){
+  ctx.fillStyle='#191426';ctx.fillRect(px-26,TANAH-150,16,150);ctx.fillRect(px+10,TANAH-150,16,150);
+  ctx.fillRect(px-30,TANAH-166,60,18);
+  if(malam){ctx.fillStyle='#7df9ff';ctx.fillRect(px-6,TANAH-120,12,90);}
+ }
+ // api unggun pusat
+ ctx.fillStyle='#5a4632';ctx.fillRect(API-26,TANAH-12,52,12);
+ const api=14+Math.sin(t/90)*4;
+ ctx.fillStyle='#ff8a3b';ctx.beginPath();ctx.moveTo(API-14,TANAH-10);
+ ctx.lineTo(API,TANAH-10-api*2.2);ctx.lineTo(API+14,TANAH-10);ctx.fill();
+ ctx.fillStyle='#ffd166';ctx.beginPath();ctx.moveTo(API-7,TANAH-10);
+ ctx.lineTo(API,TANAH-10-api*1.4);ctx.lineTo(API+7,TANAH-10);ctx.fill();
+ // gubuk busur
+ ctx.fillStyle='#6b4a2f';ctx.fillRect(GUBUK_BUSUR-30,TANAH-64,60,64);
+ ctx.fillStyle='#4a2f1c';ctx.beginPath();ctx.moveTo(GUBUK_BUSUR-38,TANAH-64);
+ ctx.lineTo(GUBUK_BUSUR,TANAH-102);ctx.lineTo(GUBUK_BUSUR+38,TANAH-64);ctx.fill();
+ ctx.strokeStyle='#e8dcc0';ctx.lineWidth=4;
+ ctx.beginPath();ctx.arc(GUBUK_BUSUR,TANAH-34,16,-1.2,1.2);ctx.stroke();
+ // tembok
+ for(const tm of tembok){
+  if(tm.hp<=0){ctx.fillStyle='#5a4632';ctx.fillRect(tm.x-20,TANAH-8,40,8);continue;}
+  const h=34+tm.hp*1.6;
+  ctx.fillStyle='#8a6a45';ctx.fillRect(tm.x-10,TANAH-h,20,h);
+  ctx.fillStyle='#6b4f30';
+  for(let y=TANAH-h;y<TANAH;y+=14)ctx.fillRect(tm.x-10,y,20,4);
+  ctx.fillStyle='#a8845a';ctx.fillRect(tm.x-14,TANAH-h-8,28,10);
+ }
+ // kelinci
+ ctx.fillStyle='#e8e2d8';
+ for(const k of kelinci){
+  const y=TANAH-10-Math.abs(Math.sin(k.lompat))*12;
+  ctx.fillRect(k.x-9,y-8,18,10);ctx.fillRect(k.x+5,y-20,4,13);ctx.fillRect(k.x+11,y-20,4,13);
+ }
+ // warga
+ for(const w of warga){
+  const warna=w.jenis==='pemburu'?'#3fae6a':w.jenis==='warga'?'#d4a03b':'#9a8a7a';
+  ctx.fillStyle=warna;ctx.fillRect(w.x-7,TANAH-34,14,24);
+  ctx.fillStyle='#f2c894';ctx.fillRect(w.x-6,TANAH-48,12,14);
+  if(w.jenis==='pemburu'){ctx.strokeStyle='#8a5a2b';ctx.lineWidth=3;
+   ctx.beginPath();ctx.arc(w.x+10,TANAH-28,13,-1.2,1.2);ctx.stroke();}
+ }
+ // bayangan
+ for(const b of bayangan){
+  if(b.hp<=0)continue;
+  ctx.fillStyle='#0a0818';
+  ctx.fillRect(b.x-8,TANAH-58,16,48);
+  ctx.fillRect(b.x-12,TANAH-72,24,18);
+  ctx.fillRect(b.x-16,TANAH-44,6,34);ctx.fillRect(b.x+10,TANAH-44,6,34);
+  ctx.fillStyle='#7df9ff';
+  ctx.fillRect(b.x-7,TANAH-64,5,5);ctx.fillRect(b.x+3,TANAH-64,5,5);
+ }
+ // panah
+ ctx.strokeStyle='#f5eeda';ctx.lineWidth=3;
+ for(const p of panah){ctx.beginPath();ctx.moveTo(p.x,p.y);
+  ctx.lineTo(p.x-Math.sign(p.vx)*14,p.y+4);ctx.stroke();}
+ // koin jatuh
+ ctx.fillStyle='#ffd166';
+ for(const k of koinJatuh){ctx.beginPath();ctx.arc(k.x,k.y,7,0,7);ctx.fill();
+  ctx.fillStyle='#c9932b';ctx.beginPath();ctx.arc(k.x,k.y,4,0,7);ctx.fill();ctx.fillStyle='#ffd166';}
+ // raja berkuda
+ const rx=raja.x,arah=raja.arah;
+ ctx.fillStyle='#e8e2d8';                       // kuda putih
+ ctx.fillRect(rx-26,TANAH-42,52,20);
+ ctx.fillRect(rx+arah*18-8,TANAH-62,18,26);
+ ctx.fillRect(rx-22,TANAH-24,8,24);ctx.fillRect(rx+14,TANAH-24,8,24);
+ ctx.fillStyle='#8a5a2b';ctx.fillRect(rx-12,TANAH-48,24,10); // pelana
+ ctx.fillStyle='#7a2a6a';ctx.fillRect(rx-8,TANAH-78,16,32);  // jubah raja
+ ctx.fillStyle='#f2c894';ctx.fillRect(rx-6,TANAH-94,12,16);  // kepala
+ ctx.fillStyle='#ffd166';                                    // mahkota
+ ctx.fillRect(rx-8,TANAH-104,16,8);ctx.fillRect(rx-8,TANAH-110,4,8);
+ ctx.fillRect(rx-2,TANAH-112,4,10);ctx.fillRect(rx+4,TANAH-110,4,8);
+ ctx.restore();
+ // kantong koin HUD mini
+ ctx.fillStyle='rgba(0,0,0,0.45)';ctx.fillRect(12,12,150,34);
+ ctx.fillStyle='#ffd166';ctx.font='bold 20px Courier New';
+ ctx.fillText('🪙 '+raja.koin,22,36);
+}
+mulai();
+requestAnimationFrame(loop);
+</script>
+</body></html>
