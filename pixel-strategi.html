@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Pixel Strategi — Perang Kerajaan</title>
+<style>
+ html,body{margin:0;height:100%;background:#1a1426;color:#f5eeda;
+  font-family:'Courier New',monospace;overflow:hidden}
+ #wrap{display:flex;flex-direction:column;align-items:center;height:100%}
+ #hud{padding:8px;text-align:center;font-weight:bold}
+ #info{min-height:22px;color:#ffd166}
+ canvas{image-rendering:pixelated;background:#2e5d33;touch-action:none;
+  border:4px solid #5a4632;max-width:96vw}
+ button{font-family:inherit;font-weight:bold;background:#8a5a2b;color:#fff;
+  border:3px solid #5a3d1c;padding:10px 22px;margin:8px;cursor:pointer;font-size:16px}
+ button:active{background:#a8733a}
+</style></head><body>
+<div id="wrap">
+ <div id="hud">⚔️ PIXEL STRATEGI — Perang Kerajaan<br>
+ <span id="info">Pilih unit biru, lalu tap kotak tujuan.</span></div>
+ <canvas id="game" width="480" height="480"></canvas>
+ <div><button id="akhir">AKHIRI GILIRAN</button>
+ <button id="ulang">MAIN LAGI</button></div>
+</div>
+<script>
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const N=10,S=48;                       // papan 10x10, kotak 48px
+let units,terpilih,giliran,selesai;
+// medan: 0 rumput,1 hutan,2 gunung,3 air,4 kastel
+const medan=[
+ [0,0,1,0,0,0,2,0,0,4],
+ [0,1,0,0,3,3,0,0,1,0],
+ [0,0,0,2,3,0,0,1,0,0],
+ [1,0,0,0,0,0,2,0,0,0],
+ [0,0,1,0,0,1,0,0,3,0],
+ [0,3,0,0,1,0,0,2,0,0],
+ [0,0,0,2,0,0,0,0,1,0],
+ [0,1,0,0,3,3,0,0,0,0],
+ [0,0,0,1,0,0,0,2,1,0],
+ [4,0,0,0,2,0,0,1,0,0]];
+const biaya=[1,2,3,99,1];              // biaya gerak per medan
+const TIPE={
+ pedang:{nama:'Prajurit Pedang',hp:30,atk:9,gerak:4,jarak:1,warna:'#3b6fd4'},
+ panah:{nama:'Pemanah',hp:20,atk:7,gerak:3,jarak:3,warna:'#3fae6a'},
+ kuda:{nama:'Ksatria Kuda',hp:26,atk:11,gerak:6,jarak:1,warna:'#d48a3b'},
+ mage:{nama:'Penyihir',hp:16,atk:13,gerak:3,jarak:2,warna:'#9b4fd4'}};
+function buatUnit(tipe,tim,x,y){
+ const t=TIPE[tipe];
+ return {tipe,tim,x,y,hp:t.hp,gerak:t.gerak,sudah:false};
+}
+function mulai(){
+ units=[
+  buatUnit('pedang','biru',1,8),buatUnit('pedang','biru',2,9),
+  buatUnit('panah','biru',0,7),buatUnit('kuda','biru',3,8),
+  buatUnit('mage','biru',1,9),
+  buatUnit('pedang','merah',8,1),buatUnit('pedang','merah',7,0),
+  buatUnit('panah','merah',9,2),buatUnit('kuda','merah',6,1),
+  buatUnit('mage','merah',8,0)];
+ terpilih=null;giliran='biru';selesai=false;
+ info('Giliranmu, mas. Pilih unit biru.');
+ gambar();
+}
+function info(t){document.getElementById('info').textContent=t;}
+function unitDi(x,y){return units.find(u=>u.x===x&&u.y===y&&u.hp>0);}
+function kotakGerak(u){
+ const hasil=new Map(),antre=[[u.x,u.y,u.gerak]];
+ hasil.set(u.x+','+u.y,u.gerak);
+ while(antre.length){
+  const [x,y,sisa]=antre.shift();
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const nx=x+dx,ny=y+dy;
+   if(nx<0||ny<0||nx>=N||ny>=N)continue;
+   const c=biaya[medan[ny][nx]];
+   if(c> sisa)continue;
+   const musuh=unitDi(nx,ny);
+   if(musuh&&musuh.tim!==u.tim)continue;
+   const kunci=nx+','+ny;
+   if((hasil.get(kunci)??-1)<sisa-c){
+    hasil.set(kunci,sisa-c);antre.push([nx,ny,sisa-c]);
+   }
+  }
+ }
+ hasil.delete(u.x+','+u.y);
+ return hasil;
+}
+function bisaSerang(u,target){
+ const j=Math.abs(u.x-target.x)+Math.abs(u.y-target.y);
+ return j>=1&&j<=TIPE[u.tipe].jarak;
+}
+function serang(u,target){
+ let dmg=TIPE[u.tipe].atk+Math.floor(Math.random()*5)-2;
+ if(medan[target.y][target.x]===1)dmg=Math.max(1,dmg-3);   // hutan melindungi
+ if(medan[u.y][u.x]===2)dmg+=2;                            // gunung unggul
+ target.hp-=dmg;
+ info(TIPE[u.tipe].nama+' menyerang '+TIPE[target.tipe].nama+': -'+dmg+' HP'+
+      (target.hp<=0?' — tumbang!':' (sisa '+target.hp+')'));
+ if(target.hp>0&&bisaSerang(target,u)){
+  const balas=Math.max(1,Math.floor(TIPE[target.tipe].atk/2));
+  u.hp-=balas;
+  info(document.getElementById('info').textContent+' | Balasan -'+balas+' HP');
+ }
+ u.sudah=true;terpilih=null;
+ cekMenang();gambar();
+}
+function cekMenang(){
+ const biru=units.some(u=>u.tim==='biru'&&u.hp>0);
+ const merah=units.some(u=>u.tim==='merah'&&u.hp>0);
+ if(!merah){selesai=true;info('🏆 MENANG! Kerajaan biru berjaya, mas!');}
+ if(!biru){selesai=true;info('💀 Kalah... Tekan MAIN LAGI buat balas dendam.');}
+}
+function gambar(){
+ const warnaMedan=['#3f7d3a','#2e5d33','#7a7268','#2b6cb0','#8a7a5a'];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  ctx.fillStyle=warnaMedan[medan[y][x]];
+  ctx.fillRect(x*S,y*S,S,S);
+  ctx.fillStyle='rgba(0,0,0,0.18)';
+  if((x+y)%2===0)ctx.fillRect(x*S,y*S,S,S);
+  // detail pixel medan
+  ctx.fillStyle='rgba(255,255,255,0.25)';
+  if(medan[y][x]===1){ctx.fillRect(x*S+10,y*S+8,8,20);ctx.fillRect(x*S+28,y*S+16,8,20);}
+  if(medan[y][x]===2){ctx.beginPath();ctx.moveTo(x*S+6,y*S+40);
+   ctx.lineTo(x*S+24,y*S+8);ctx.lineTo(x*S+42,y*S+40);ctx.fill();}
+  if(medan[y][x]===3){ctx.fillRect(x*S+6,y*S+14,16,4);ctx.fillRect(x*S+24,y*S+30,16,4);}
+  if(medan[y][x]===4){ctx.fillStyle='#c9b896';ctx.fillRect(x*S+8,y*S+14,32,28);
+   ctx.fillRect(x*S+8,y*S+6,8,12);ctx.fillRect(x*S+32,y*S+6,8,12);}
+ }
+ if(terpilih&&!terpilih.sudah){
+  ctx.fillStyle='rgba(255,230,120,0.45)';
+  for(const kunci of kotakGerak(terpilih).keys()){
+   const [x,y]=kunci.split(',').map(Number);
+   if(!unitDi(x,y))ctx.fillRect(x*S+3,y*S+3,S-6,S-6);
+  }
+  ctx.strokeStyle='#ff4444';ctx.lineWidth=4;
+  for(const u of units){
+   if(u.tim!==terpilih.tim&&u.hp>0&&bisaSerang(terpilih,u))
+    ctx.strokeRect(u.x*S+3,u.y*S+3,S-6,S-6);
+  }
+  ctx.strokeStyle='#ffe678';
+  ctx.strokeRect(terpilih.x*S+2,terpilih.y*S+2,S-4,S-4);
+ }
+ for(const u of units){
+  if(u.hp<=0)continue;
+  const cx=u.x*S+S/2,cy=u.y*S+S/2;
+  ctx.globalAlpha=u.sudah?0.45:1;
+  // badan pixel
+  ctx.fillStyle=u.tim==='biru'?'#2b4fa0':'#a02b2b';
+  ctx.fillRect(cx-11,cy-2,22,18);                       // zirah
+  ctx.fillStyle='#f2c894';ctx.fillRect(cx-8,cy-18,16,16); // kepala
+  ctx.fillStyle=TIPE[u.tipe].warna;
+  ctx.fillRect(cx-9,cy-22,18,7);                        // helm/topi tipe
+  if(u.tipe==='pedang'){ctx.fillStyle='#e8e8f0';ctx.fillRect(cx+13,cy-16,4,22);}
+  if(u.tipe==='panah'){ctx.strokeStyle='#8a5a2b';ctx.lineWidth=3;
+   ctx.beginPath();ctx.arc(cx+14,cy-2,12,-1.2,1.2);ctx.stroke();}
+  if(u.tipe==='kuda'){ctx.fillStyle='#6b4a2f';ctx.fillRect(cx-16,cy+8,32,10);
+   ctx.fillRect(cx+10,cy-2,10,12);}
+  if(u.tipe==='mage'){ctx.fillStyle='#ffe678';ctx.fillRect(cx+13,cy-20,4,26);
+   ctx.fillRect(cx+10,cy-26,10,8);}
+  ctx.globalAlpha=1;
+  // bar HP
+  ctx.fillStyle='#000';ctx.fillRect(u.x*S+5,u.y*S+S-9,S-10,6);
+  ctx.fillStyle=u.hp>TIPE[u.tipe].hp/2?'#4fe04f':'#e04f4f';
+  ctx.fillRect(u.x*S+6,u.y*S+S-8,(S-12)*u.hp/TIPE[u.tipe].hp,4);
+ }
+}
+cv.addEventListener('pointerdown',ev=>{
+ if(selesai||giliran!=='biru')return;
+ const r=cv.getBoundingClientRect();
+ const x=Math.floor((ev.clientX-r.left)/r.width*N);
+ const y=Math.floor((ev.clientY-r.top)/r.height*N);
+ const u=unitDi(x,y);
+ if(terpilih&&u&&u.tim==='merah'&&bisaSerang(terpilih,u)){serang(terpilih,u);return;}
+ if(u&&u.tim==='biru'&&!u.sudah){
+  terpilih=u;
+  info(TIPE[u.tipe].nama+' HP '+u.hp+' — tap kotak kuning buat jalan, musuh merah buat serang.');
+  gambar();return;
+ }
+ if(terpilih&&!u){
+  const tujuan=kotakGerak(terpilih);
+  if(tujuan.has(x+','+y)){
+   terpilih.x=x;terpilih.y=y;
+   const adaMusuh=units.some(m=>m.tim==='merah'&&m.hp>0&&bisaSerang(terpilih,m));
+   if(adaMusuh){info('Ada musuh dalam jangkauan — tap musuhnya buat serang, atau pilih unit lain.');}
+   else{terpilih.sudah=true;terpilih=null;info('Unit bergerak. Pilih unit lain atau akhiri giliran.');}
+   gambar();
+  }
+ }
+});
+function giliranMusuh(){
+ giliran='merah';terpilih=null;gambar();
+ info('Giliran musuh...');
+ const musuh=units.filter(u=>u.tim==='merah'&&u.hp>0);
+ let i=0;
+ const langkah=()=>{
+  if(selesai)return;
+  if(i>=musuh.length){
+   units.forEach(u=>u.sudah=false);
+   giliran='biru';info('Giliranmu, mas.');gambar();return;
+  }
+  const u=musuh[i++];
+  if(u.hp<=0){langkah();return;}
+  // serang kalau bisa, kalau tidak mendekat ke unit biru terdekat
+  let target=units.filter(b=>b.tim==='biru'&&b.hp>0&&bisaSerang(u,b))
+    .sort((a,b)=>a.hp-b.hp)[0];
+  if(!target){
+   const biru=units.filter(b=>b.tim==='biru'&&b.hp>0);
+   const tujuan=[...kotakGerak(u).keys()]
+    .map(k=>k.split(',').map(Number))
+    .filter(([x,y])=>!unitDi(x,y))
+    .sort((a,b)=>{
+     const da=Math.min(...biru.map(t=>Math.abs(t.x-a[0])+Math.abs(t.y-a[1])));
+     const db=Math.min(...biru.map(t=>Math.abs(t.x-b[0])+Math.abs(t.y-b[1])));
+     return da-db;})[0];
+   if(tujuan){u.x=tujuan[0];u.y=tujuan[1];}
+   target=units.filter(b=>b.tim==='biru'&&b.hp>0&&bisaSerang(u,b))
+     .sort((a,b)=>a.hp-b.hp)[0];
+  }
+  gambar();
+  setTimeout(()=>{
+   if(target&&u.hp>0)serang(u,target);
+   setTimeout(langkah,450);
+  },350);
+ };
+ setTimeout(langkah,500);
+}
+document.getElementById('akhir').onclick=()=>{
+ if(!selesai&&giliran==='biru')giliranMusuh();
+};
+document.getElementById('ulang').onclick=mulai;
+mulai();
+</script>
+</body></html>
